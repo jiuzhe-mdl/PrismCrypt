@@ -1,0 +1,10 @@
+# 《星晶地窟（PrismCrypt）》运行依赖说明
+#
+# 1. 核心功能（CLI、Tkinter 桌面版、离线 HTML、全部单元测试与批量实验）
+#    仅使用 Python 3.10+ 标准库（含内置 tkinter），无需安装任何第三方 pip 包！
+#    跨端一致性测试（tests/test_cross_platform.py）额外需要系统已安装 Node.js (v18+)。
+#
+# 2. 以下为可选工具（仅用于重新自动生成 docx 文档或自动截取浏览器画面）：
+# python-docx>=1.1.0
+# playwright>=1.40.0
+# pillow>=10.0.0
