@@ -1,0 +1,3526 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>《星晶地窟（PrismCrypt）》— 程序化地牢动作冒险与数据结构实验平台</title>
+<style>
+  :root {
+    --bg: #070b14;
+    --panel: #0f172a;
+    --panel-alt: #162033;
+    --border: #26344d;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --accent: #22d3ee;
+    --accent2: #a855f7;
+    --gold: #facc15;
+    --danger: #f43f5e;
+    --success: #4ade80;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: radial-gradient(circle at top left, #0e1930 0%, var(--bg) 55%, #04070e 100%);
+    color: var(--text);
+    font-family: "Microsoft YaHei UI", "PingFang SC", "Segoe UI", system-ui, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow-x: hidden;
+  }
+  header {
+    background: rgba(15, 23, 42, 0.92);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .brand-gem {
+    width: 26px;
+    height: 26px;
+    background: linear-gradient(135deg, #22d3ee, #a855f7);
+    clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
+    box-shadow: 0 0 14px rgba(34, 211, 238, 0.65);
+  }
+  .brand h1 {
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    color: #f8fafc;
+  }
+  .brand span {
+    font-size: 12px;
+    color: var(--muted);
+    display: block;
+  }
+  .tabs {
+    display: flex;
+    gap: 6px;
+  }
+  .tab-btn {
+    background: var(--panel-alt);
+    color: var(--muted);
+    border: 1px solid var(--border);
+    padding: 8px 16px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.16s ease;
+  }
+  .tab-btn:hover { color: #f8fafc; border-color: #3b5278; }
+  .tab-btn.active {
+    background: linear-gradient(135deg, rgba(34, 211, 238, 0.2), rgba(168, 85, 247, 0.22));
+    color: #f8fafc;
+    border-color: var(--accent);
+    box-shadow: 0 0 12px rgba(34, 211, 238, 0.2);
+  }
+  main {
+    flex: 1;
+    padding: 12px 16px;
+    max-width: 1460px;
+    width: 100%;
+    margin: 0 auto;
+  }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+  .toolbar {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+  .field {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  input[type="text"], input[type="number"], select {
+    background: #091020;
+    border: 1px solid var(--border);
+    color: #f8fafc;
+    padding: 5px 8px;
+    border-radius: 6px;
+    font-size: 13px;
+    outline: none;
+  }
+  input:focus, select:focus { border-color: var(--accent); }
+  .btn {
+    background: #0284c7;
+    color: #fff;
+    border: none;
+    padding: 6px 13px;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.08s ease, filter 0.15s ease;
+  }
+  .btn:hover { filter: brightness(1.12); }
+  .btn:active { transform: scale(0.97); }
+  .btn-secondary { background: #334155; }
+  .btn-purple { background: #7c3aed; }
+  .btn-green { background: #059669; }
+  .btn-amber { background: #b45309; }
+  .toggle-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12.5px;
+    background: #0b1326;
+    border: 1px solid var(--border);
+    padding: 5px 10px;
+    border-radius: 7px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .toggle-chip input { accent-color: var(--accent); }
+  .error-banner {
+    display: none;
+    background: rgba(244, 63, 94, 0.15);
+    border: 1px solid var(--danger);
+    color: #fecdd3;
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    margin-bottom: 10px;
+  }
+  .error-banner.show { display: block; }
+  .layout-2col {
+    display: grid;
+    grid-template-columns: 1fr 330px;
+    gap: 12px;
+    align-items: start;
+  }
+  @media (max-width: 1020px) {
+    .layout-2col { grid-template-columns: 1fr; }
+  }
+  .canvas-card {
+    position: relative;
+    background: #040812;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  }
+  .canvas-stage {
+    position: relative;
+    width: 100%;
+  }
+  .canvas-card canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  #playCanvas {
+    cursor: crosshair;
+    height: 580px;
+    outline: none;
+  }
+  .terrain-bar {
+    background: #0b1324;
+    border-top: 1px solid var(--border);
+    padding: 7px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    font-size: 12px;
+    color: #cbd5e1;
+  }
+  .hover-tip {
+    color: var(--accent);
+    font-weight: 600;
+    font-size: 12px;
+  }
+  .side-col {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+  }
+  .card h3 {
+    font-size: 13.5px;
+    color: var(--accent);
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .stat-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .stat-box {
+    background: #091020;
+    border: 1px solid #1e293b;
+    border-radius: 7px;
+    padding: 7px 9px;
+  }
+  .stat-box .lbl { font-size: 11px; color: var(--muted); }
+  .stat-box .val { font-size: 15px; font-weight: 700; margin-top: 2px; font-family: Consolas, monospace; }
+  .hp-bar-wrap {
+    margin-top: 6px;
+    background: #1e293b;
+    height: 10px;
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .hp-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #ef4444, #f97316, #22c55e);
+    transition: width 0.12s ease;
+  }
+  .guide-list {
+    list-style: none;
+    font-size: 12px;
+    color: #cbd5e1;
+    line-height: 1.65;
+  }
+  .guide-list b { color: #f8fafc; }
+  .kbd {
+    display: inline-block;
+    background: #1e293b;
+    border: 1px solid #475569;
+    border-radius: 4px;
+    padding: 0 5px;
+    font-family: Consolas, monospace;
+    font-size: 11px;
+    color: #38bdf8;
+  }
+  .overlay-modal {
+    position: absolute;
+    inset: 0;
+    background: rgba(4, 8, 18, 0.78);
+    backdrop-filter: blur(3px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 10;
+  }
+  .overlay-modal.show { display: flex; }
+  .overlay-modal.upgrade-dock {
+    align-items: flex-end;
+    padding-bottom: 14px;
+    background: rgba(4, 8, 18, 0.36);
+    backdrop-filter: blur(1px);
+  }
+  .overlay-modal.upgrade-dock .modal-box {
+    max-width: 560px;
+    padding: 14px 20px;
+    border-color: var(--gold);
+  }
+  .upg-lock-hint {
+    font-size: 12px;
+    color: var(--gold);
+    margin: 4px 0 8px;
+    font-weight: 600;
+  }
+  .upg-btn.is-locked {
+    opacity: 0.48;
+    cursor: not-allowed;
+    border-color: #475569;
+    transform: none !important;
+    filter: grayscale(0.4);
+  }
+  .modal-box {
+    background: #0f172a;
+    border: 1px solid var(--accent);
+    border-radius: 14px;
+    padding: 22px 26px;
+    max-width: 470px;
+    width: 90%;
+    text-align: center;
+    box-shadow: 0 0 36px rgba(34, 211, 238, 0.25);
+  }
+  .modal-box h2 { font-size: 20px; margin-bottom: 10px; color: #f8fafc; }
+  .modal-box p { font-size: 13.5px; color: #cbd5e1; line-height: 1.6; margin-bottom: 14px; }
+  .upgrade-cards {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 10px;
+  }
+  .upg-btn {
+    background: linear-gradient(160deg, #162440, #0c1528);
+    border: 1px solid #38bdf8;
+    border-radius: 10px;
+    padding: 14px 10px;
+    color: #f8fafc;
+    cursor: pointer;
+    text-align: center;
+    transition: transform 0.12s ease, border-color 0.15s ease;
+  }
+  .upg-btn:hover { transform: translateY(-2px); border-color: var(--gold); }
+  .upg-btn .u-key { font-size: 11px; color: var(--gold); margin-bottom: 4px; }
+  .upg-btn .u-name { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+  .upg-btn .u-desc { font-size: 12.5px; color: #94a3b8; }
+  .traversal-box {
+    background: #080e1c;
+    border: 1px solid #1e293b;
+    border-radius: 8px;
+    padding: 8px;
+    font-family: Consolas, monospace;
+    font-size: 11.5px;
+    line-height: 1.5;
+    max-height: 190px;
+    overflow-y: auto;
+    color: #cbd5e1;
+  }
+  .traversal-box .t-lbl { color: var(--accent); font-weight: 700; }
+  table.data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11.5px;
+    margin-top: 6px;
+    table-layout: fixed;
+  }
+  table.data-table th, table.data-table td {
+    border: 1px solid var(--border);
+    padding: 5px 4px;
+    text-align: center;
+    word-break: break-word;
+  }
+  table.data-table th {
+    background: #132038;
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .legend-row {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 6px;
+  }
+  .dot {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+    margin-right: 4px;
+    vertical-align: middle;
+  }
+  .note-tag {
+    font-size: 11.5px;
+    color: var(--gold);
+    background: rgba(250, 204, 21, 0.12);
+    border: 1px solid rgba(250, 204, 21, 0.35);
+    padding: 4px 8px;
+    border-radius: 6px;
+    margin-top: 6px;
+    display: inline-block;
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="brand-gem"></div>
+    <div>
+      <h1>《星晶地窟（PrismCrypt）》</h1>
+      <span>程序化地牢动作冒险 · BSP / Kruskal / BFS 距离场 / Dijkstra / 空间哈希 / 事件堆</span>
+    </div>
+  </div>
+  <nav class="tabs">
+    <button class="tab-btn active" data-tab="play">探险挑战（实时动作）</button>
+    <button class="tab-btn" data-tab="lab">生成实验室（BSP + Kruskal）</button>
+    <button class="tab-btn" data-tab="pathfind">寻路与性能实验</button>
+  </nav>
+</header>
+
+<main>
+  <!-- ==================== 页签 1：探险挑战 ==================== -->
+  <section id="tab-play" class="tab-panel active">
+    <div class="toolbar">
+      <label class="field">种子
+        <input id="playSeed" type="text" value="2026201" style="width:96px" />
+      </label>
+      <label class="field">难度
+        <select id="playDiff">
+          <option value="easy">简单（35×25，14 HP）</option>
+          <option value="normal" selected>普通（45×33，10 HP）</option>
+          <option value="hard">困难（55×41，8 HP）</option>
+        </select>
+      </label>
+      <button class="btn" id="btnPlayStart">开始 / 重开</button>
+      <button class="btn btn-secondary" id="btnPlayRandom">随机种子</button>
+      <button class="btn btn-secondary" id="btnPlayPause">暂停 / 继续 (P)</button>
+      <label class="toggle-chip">
+        <input type="checkbox" id="chkHint" /> 方向提示 (H)
+      </label>
+      <label class="toggle-chip">
+        <input type="checkbox" id="chkHeatmap" /> BFS 共享距离场热力图
+      </label>
+    </div>
+    <div id="playError" class="error-banner"></div>
+
+    <div class="layout-2col">
+      <div class="canvas-card">
+        <div class="canvas-stage">
+          <canvas id="playCanvas" width="960" height="580" tabindex="0"></canvas>
+          <!-- 暂停 / 升级 / 胜负弹窗（严格限定于画布舞台区域，绝不遮挡下方地形图例） -->
+          <div id="playModal" class="overlay-modal">
+            <div class="modal-box" id="playModalContent"></div>
+          </div>
+        </div>
+        <div class="terrain-bar" id="playTerrainBar">
+          <div class="legend-row" style="margin-top:0;">
+            <span><i class="dot" style="background:#243550"></i>石地/走廊(代价1)</span>
+            <span><i class="dot" style="background:#92400e"></i>泥沼(移速65%/代价3)</span>
+            <span><i class="dot" style="background:#e11d48"></i>荆棘陷阱(扣血+冷却/代价5)</span>
+            <span><i class="dot" style="background:#ef4444"></i>铁栅封锁门</span>
+            <span><i class="dot" style="background:#a855f7"></i>星晶封印门</span>
+          </div>
+          <div id="playHoverTip" class="hover-tip">悬停地形：移动鼠标查看格说明</div>
+        </div>
+      </div>
+
+      <div class="side-col">
+        <div class="card">
+          <h3>已探索小地图 <span id="roomCountTag" style="font-size:11px;color:#94a3b8"></span></h3>
+          <canvas id="minimapCanvas" width="304" height="190" style="width:100%;background:#020617;border-radius:8px;border:1px solid #1e293b;"></canvas>
+          <div class="legend-row" style="margin-top:6px;">
+            <span><i class="dot" style="background:#38bdf8"></i>玩家</span>
+            <span><i class="dot" style="background:#22d3ee"></i>星晶</span>
+            <span><i class="dot" style="background:#a855f7"></i>封印/首领</span>
+            <span><i class="dot" style="background:#facc15"></i>方向目标</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>实时状态与数据结构监控</h3>
+          <div class="stat-grid">
+            <div class="stat-box">
+              <div class="lbl">生命值 HP</div>
+              <div class="val" id="hudHp" style="color:#4ade80">10 / 10</div>
+              <div class="hp-bar-wrap"><div id="hudHpBar" class="hp-bar-fill" style="width:100%"></div></div>
+            </div>
+            <div class="stat-box">
+              <div class="lbl">星晶收集</div>
+              <div class="val" id="hudCrystals" style="color:#22d3ee">0 / 3</div>
+            </div>
+            <div class="stat-box">
+              <div class="lbl">攻击 / 击杀</div>
+              <div class="val" id="hudAtkKills">2 / 0</div>
+            </div>
+            <div class="stat-box">
+              <div class="lbl">耗时 / 受伤</div>
+              <div class="val" id="hudTimeHits">0.0s / 0</div>
+            </div>
+            <div class="stat-box">
+              <div class="lbl">闪避状态</div>
+              <div class="val" id="hudDash" style="color:#facc15">就绪</div>
+            </div>
+            <div class="stat-box">
+              <div class="lbl">距离场重算</div>
+              <div class="val" id="hudDfRecomp" style="color:#fb923c">1 次</div>
+            </div>
+          </div>
+          <div id="hudHintNote" class="note-tag" style="display:none;width:100%;"></div>
+        </div>
+
+        <div class="card">
+          <h3>新手操作与地形规则</h3>
+          <ul class="guide-list">
+            <li><span class="kbd">W A S D</span> 连续移动；<b>鼠标瞄准</b> + <span class="kbd">左键</span>/<span class="kbd">J</span> 发射星晶弹</li>
+            <li><span class="kbd">Space</span> 闪避冲刺（带冷却与无敌帧）；<span class="kbd">P</span>/<span class="kbd">Esc</span> 暂停</li>
+            <li><span class="kbd">H</span> 切换目标方向箭头（不剧透全图路线）；<span class="kbd">1</span>/<span class="kbd">2</span> 清房强化二选一</li>
+            <li><b>流程</b>：进战斗房关门清怪 → 集齐 3 颗星晶解封首领房 → 击败晶核守卫进传送门通关</li>
+            <li><b>地形</b>：泥沼移速降为 65%（寻路代价 3）；荆棘陷阱踩中扣血（冷却内免重复触发，代价 5）；回血道具全局有限</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 页签 2：生成实验室 ==================== -->
+  <section id="tab-lab" class="tab-panel">
+    <div class="toolbar">
+      <label class="field">种子 <input id="labSeed" type="text" value="2026201" style="width:92px" /></label>
+      <label class="field">宽 [25–81] <input id="labW" type="text" value="45" style="width:56px" /></label>
+      <label class="field">高 [19–61] <input id="labH" type="text" value="33" style="width:56px" /></label>
+      <label class="field">最小房 [4–8] <input id="labMinRoom" type="text" value="5" style="width:48px" /></label>
+      <label class="field">加环率 [0–0.6] <input id="labLoop" type="text" value="0.20" style="width:56px" /></label>
+      <button class="btn" id="btnLabGen">立即生成</button>
+      <button class="btn btn-purple" id="btnLabReplay">动画回放生成过程</button>
+      <label class="field">回放速度
+        <input id="labSpeed" type="range" min="30" max="260" value="110" style="width:90px" />
+      </label>
+    </div>
+    <div id="labError" class="error-banner"></div>
+
+    <div class="layout-2col">
+      <div class="canvas-card" style="padding:10px;">
+        <canvas id="labCanvas" width="940" height="540" style="height:520px;"></canvas>
+        <div class="legend-row" style="padding:6px 4px 2px;">
+          <span><i class="dot" style="background:#6366f1"></i>BSP 切分线</span>
+          <span><i class="dot" style="background:#38bdf8"></i>Kruskal MST 主走廊</span>
+          <span><i class="dot" style="background:#facc15"></i>加环边</span>
+          <span><i class="dot" style="background:#22c55e"></i>起点房</span>
+          <span><i class="dot" style="background:#22d3ee"></i>星晶房</span>
+          <span><i class="dot" style="background:#ef4444"></i>首领/出口房</span>
+          <span><i class="dot" style="background:#92400e"></i>泥沼(代价3)</span>
+          <span><i class="dot" style="background:#be123c"></i>陷阱(代价5)</span>
+        </div>
+      </div>
+
+      <div class="side-col">
+        <div class="card">
+          <h3>量化生成指标</h3>
+          <div class="stat-grid" id="labMetrics"></div>
+          <div class="note-tag" id="labRouteNote" style="width:100%;"></div>
+        </div>
+        <div class="card">
+          <h3>BSP 二叉树结构图</h3>
+          <canvas id="bspTreeCanvas" width="304" height="175" style="width:100%;background:#060c1a;border-radius:8px;border:1px solid #1e293b;"></canvas>
+        </div>
+        <div class="card">
+          <h3>BSP 二叉树四种周游序列</h3>
+          <div class="traversal-box" id="labTraversals"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 页签 3：寻路与性能实验 ==================== -->
+  <section id="tab-pathfind" class="tab-panel">
+    <div class="toolbar">
+      <label class="field">种子 <input id="pfSeed" type="text" value="2026201" style="width:92px" /></label>
+      <label class="field">宽 <input id="pfW" type="text" value="45" style="width:56px" /></label>
+      <label class="field">高 <input id="pfH" type="text" value="33" style="width:56px" /></label>
+      <label class="field">加环率 <input id="pfLoop" type="text" value="0.20" style="width:56px" /></label>
+      <button class="btn" id="btnPfRun">同图对比 BFS vs Dijkstra</button>
+      <button class="btn btn-green" id="btnPfBatch">批量 3 尺寸×20 种子实验</button>
+      <button class="btn btn-amber" id="btnPfCsv" disabled>导出批量 CSV</button>
+      <button class="btn btn-purple" id="btnPerfBench">运行距离场与空间哈希基准</button>
+    </div>
+    <div id="pfError" class="error-banner"></div>
+
+    <div class="layout-2col">
+      <div class="canvas-card" style="padding:10px;">
+        <canvas id="pfCanvas" width="940" height="520" style="height:500px;"></canvas>
+        <div class="legend-row" style="padding:6px 4px 2px;">
+          <span><i class="dot" style="background:#22d3ee"></i>BFS 最短步数路径</span>
+          <span><i class="dot" style="background:#facc15"></i>Dijkstra 最小代价路径</span>
+          <span><i class="dot" style="background:#164e63"></i>仅 BFS 探索</span>
+          <span><i class="dot" style="background:#4c1d95"></i>仅 Dijkstra 探索</span>
+          <span><i class="dot" style="background:#1e3a5f"></i>共同探索</span>
+          <span><i class="dot" style="background:#92400e"></i>泥沼(代价3)</span>
+          <span><i class="dot" style="background:#be123c"></i>陷阱(代价5)</span>
+        </div>
+      </div>
+
+      <div class="side-col">
+        <div class="card">
+          <h3>单图实测指标对比（5 次运行中位数）</h3>
+          <table class="data-table" id="pfSingleTable">
+            <thead>
+              <tr><th>指标</th><th>循环队列 BFS</th><th>最小堆 Dijkstra</th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+          <div class="note-tag" id="pfCollectionNote" style="width:100%;"></div>
+        </div>
+
+        <div class="card">
+          <h3>批量实验汇总（3 尺寸×20 种子）</h3>
+          <div id="pfBatchSummary" style="font-size:12px;color:#94a3b8;">点击上方“批量 3 尺寸×20 种子实验”即可在浏览器本地实时运行 60 张地图并导出 CSV。</div>
+        </div>
+
+        <div class="card">
+          <h3>核心结构加速实测（距离场 & 空间哈希）</h3>
+          <div id="perfBenchOut" style="font-size:12px;color:#94a3b8;">点击“运行距离场与空间哈希基准”对比逐怪 BFS vs 共享距离场、朴素两两 vs 空间哈希耗时。</div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ==================== 跨端同源纯逻辑核心（可被 Node 直接提取验证一致性） ==================== -->
+<script id="prism-core">
+(function (root) {
+  "use strict";
+
+  const TILE_WALL = 0;
+  const TILE_FLOOR = 1;
+  const TILE_CORRIDOR = 2;
+  const TILE_MUD = 3;
+  const TILE_TRAP = 4;
+  const TILE_COST = { 1: 1, 2: 1, 3: 3, 4: 5 };
+  const DIRS_4 = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+  const INF_DIST = 1e9;
+  const DEFAULT_SEED = 2026201;
+  const DEFAULT_DIFFICULTY = "normal";
+  const TICK_RATE = 30;
+  const DT = 1.0 / TICK_RATE;
+  const MUD_SPEED_MULTIPLIER = 0.65;
+  const PLAYER_RADIUS = 0.30;
+  const MELEE_RADIUS = 0.30;
+  const RANGED_RADIUS = 0.28;
+  const BOSS_RADIUS = 0.48;
+  const BULLET_RADIUS = 0.14;
+  const PICKUP_RADIUS = 0.36;
+
+  const INV_SQRT2 = 0.7071067811865475;
+  const RADIAL_8 = [
+    [1.0, 0.0],
+    [INV_SQRT2, INV_SQRT2],
+    [0.0, 1.0],
+    [-INV_SQRT2, INV_SQRT2],
+    [-1.0, 0.0],
+    [-INV_SQRT2, -INV_SQRT2],
+    [0.0, -1.0],
+    [INV_SQRT2, -INV_SQRT2],
+  ];
+  const SPREAD_COS = 0.96;
+  const SPREAD_SIN = 0.28;
+
+  const DIFFICULTIES = {
+    easy: {
+      key: "easy", label: "简单", width: 35, height: 25, minRoomSize: 5, loopRatio: 0.25,
+      playerMaxHp: 14, playerAtk: 3, playerSpeed: 5.8, playerAtkCd: 0.26,
+      dashCd: 1.5, dashDuration: 0.20, dashInvuln: 0.24, dashSpeedMult: 2.5,
+      roomMonstersMin: 2, roomMonstersMax: 3,
+      meleeHp: 4, meleeDmg: 1, meleeSpeed: 2.4,
+      rangedHp: 3, rangedDmg: 1, rangedSpeed: 1.9, rangedFireCd: 2.0,
+      bossHp: 22, bossBulletDmg: 1, bossMeleeDmg: 2, bossSpeed: 2.0, bossFireCd: 1.6,
+      maxHealDrops: 4, healAmount: 3, trapDamage: 1, trapCooldown: 1.2, combatParSeconds: 32.0,
+    },
+    normal: {
+      key: "normal", label: "普通", width: 45, height: 33, minRoomSize: 5, loopRatio: 0.20,
+      playerMaxHp: 10, playerAtk: 2, playerSpeed: 5.5, playerAtkCd: 0.28,
+      dashCd: 1.8, dashDuration: 0.20, dashInvuln: 0.22, dashSpeedMult: 2.4,
+      roomMonstersMin: 3, roomMonstersMax: 4,
+      meleeHp: 5, meleeDmg: 1, meleeSpeed: 2.7,
+      rangedHp: 4, rangedDmg: 1, rangedSpeed: 2.1, rangedFireCd: 1.7,
+      bossHp: 32, bossBulletDmg: 2, bossMeleeDmg: 2, bossSpeed: 2.2, bossFireCd: 1.35,
+      maxHealDrops: 3, healAmount: 2, trapDamage: 1, trapCooldown: 1.2, combatParSeconds: 45.0,
+    },
+    hard: {
+      key: "hard", label: "困难", width: 55, height: 41, minRoomSize: 5, loopRatio: 0.15,
+      playerMaxHp: 8, playerAtk: 2, playerSpeed: 5.3, playerAtkCd: 0.30,
+      dashCd: 2.1, dashDuration: 0.18, dashInvuln: 0.20, dashSpeedMult: 2.3,
+      roomMonstersMin: 4, roomMonstersMax: 5,
+      meleeHp: 6, meleeDmg: 2, meleeSpeed: 3.0,
+      rangedHp: 5, rangedDmg: 2, rangedSpeed: 2.3, rangedFireCd: 1.4,
+      bossHp: 44, bossBulletDmg: 2, bossMeleeDmg: 3, bossSpeed: 2.4, bossFireCd: 1.15,
+      maxHealDrops: 2, healAmount: 2, trapDamage: 2, trapCooldown: 1.0, combatParSeconds: 60.0,
+    },
+  };
+
+  const UPGRADE_POOL = [
+    { id: "atk_up", name: "星晶锋刃", desc: "攻击力 +1" },
+    { id: "firerate_up", name: "疾速连射", desc: "攻击冷却 -18%" },
+    { id: "speed_up", name: "轻灵步伐", desc: "移动速度 +14%" },
+    { id: "dash_up", name: "相位跃迁", desc: "闪避冷却 -22%" },
+  ];
+
+  // 与 Python config.py 完全一致的锁定星级阈值
+  const STAR_THRESHOLDS = {
+    threeStar: { maxTimeRatio: 0.90, minHpRatio: 0.70, maxHitsTaken: 4 },
+    twoStar: { maxTimeRatio: 1.25, minHpRatio: 0.40, maxHitsTaken: 8 },
+  };
+
+  /* ---------- 1. 确定性 Mulberry32 PRNG ---------- */
+  class Mulberry32 {
+    constructor(seed) {
+      this._state = (seed | 0) >>> 0;
+    }
+    nextUint32() {
+      this._state = (this._state + 0x6D2B79F5) >>> 0;
+      let t = this._state;
+      t = Math.imul(t ^ (t >>> 15), t | 1) >>> 0;
+      t = (t ^ ((t + Math.imul(t ^ (t >>> 7), t | 61)) >>> 0)) >>> 0;
+      return (t ^ (t >>> 14)) >>> 0;
+    }
+    nextFloat() {
+      return this.nextUint32() / 4294967296.0;
+    }
+    randint(low, high) {
+      return low + Math.floor(this.nextFloat() * (high - low + 1));
+    }
+    shuffleInPlace(arr) {
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = this.randint(0, i);
+        const tmp = arr[i];
+        arr[i] = arr[j];
+        arr[j] = tmp;
+      }
+    }
+  }
+
+  /* ---------- 2. 手工顺序栈 ---------- */
+  class ArrayStack {
+    constructor(cap = 16) {
+      this._cap = cap;
+      this._data = new Array(cap);
+      this._top = 0;
+    }
+    push(x) {
+      if (this._top === this._cap) {
+        this._cap *= 2;
+        const nd = new Array(this._cap);
+        for (let i = 0; i < this._top; i++) nd[i] = this._data[i];
+        this._data = nd;
+      }
+      this._data[this._top++] = x;
+    }
+    pop() {
+      if (this._top === 0) throw new Error("顺序栈为空");
+      const v = this._data[--this._top];
+      this._data[this._top] = undefined;
+      return v;
+    }
+    isEmpty() { return this._top === 0; }
+    get length() { return this._top; }
+  }
+
+  /* ---------- 3. 手工循环队列 ---------- */
+  class CircularQueue {
+    constructor(cap = 32) {
+      this._cap = cap;
+      this._data = new Array(cap);
+      this._front = 0;
+      this._rear = 0;
+      this._size = 0;
+    }
+    enqueue(x) {
+      if (this._size === this._cap) {
+        const nc = this._cap * 2;
+        const nd = new Array(nc);
+        for (let i = 0; i < this._size; i++) {
+          nd[i] = this._data[(this._front + i) % this._cap];
+        }
+        this._data = nd;
+        this._cap = nc;
+        this._front = 0;
+        this._rear = this._size;
+      }
+      this._data[this._rear] = x;
+      this._rear = (this._rear + 1) % this._cap;
+      this._size++;
+    }
+    dequeue() {
+      if (this._size === 0) throw new Error("循环队列为空");
+      const v = this._data[this._front];
+      this._data[this._front] = undefined;
+      this._front = (this._front + 1) % this._cap;
+      this._size--;
+      return v;
+    }
+    isEmpty() { return this._size === 0; }
+    get length() { return this._size; }
+  }
+
+  /* ---------- 4. 手工最小堆 ---------- */
+  class MinHeap {
+    constructor(cmp) {
+      this._items = [];
+      this._cmp = cmp || ((a, b) => a - b);
+    }
+    push(x) {
+      this._items.push(x);
+      let idx = this._items.length - 1;
+      while (idx > 0) {
+        const p = (idx - 1) >> 1;
+        if (this._cmp(this._items[idx], this._items[p]) < 0) {
+          const tmp = this._items[idx];
+          this._items[idx] = this._items[p];
+          this._items[p] = tmp;
+          idx = p;
+        } else break;
+      }
+    }
+    pop() {
+      if (this._items.length === 0) throw new Error("最小堆为空");
+      const top = this._items[0];
+      const last = this._items.pop();
+      if (this._items.length > 0) {
+        this._items[0] = last;
+        let idx = 0;
+        const n = this._items.length;
+        while (true) {
+          const l = (idx << 1) + 1;
+          if (l >= n) break;
+          const r = l + 1;
+          let sm = l;
+          if (r < n && this._cmp(this._items[r], this._items[l]) < 0) sm = r;
+          if (this._cmp(this._items[sm], this._items[idx]) < 0) {
+            const tmp = this._items[idx];
+            this._items[idx] = this._items[sm];
+            this._items[sm] = tmp;
+            idx = sm;
+          } else break;
+        }
+      }
+      return top;
+    }
+    peek() { return this._items[0]; }
+    isEmpty() { return this._items.length === 0; }
+    clear() { this._items.length = 0; }
+    get length() { return this._items.length; }
+  }
+
+  /* ---------- 5. 手工并查集（路径压缩 + 按秩合并） ---------- */
+  class UnionFind {
+    constructor(n) {
+      this._parent = new Array(n);
+      this._rank = new Array(n);
+      for (let i = 0; i < n; i++) {
+        this._parent[i] = i;
+        this._rank[i] = 0;
+      }
+      this.components = n;
+    }
+    find(x) {
+      let r = x;
+      while (this._parent[r] !== r) r = this._parent[r];
+      while (this._parent[x] !== r) {
+        const nxt = this._parent[x];
+        this._parent[x] = r;
+        x = nxt;
+      }
+      return r;
+    }
+    union(a, b) {
+      const ra = this.find(a);
+      const rb = this.find(b);
+      if (ra === rb) return false;
+      if (this._rank[ra] < this._rank[rb]) this._parent[ra] = rb;
+      else if (this._rank[ra] > this._rank[rb]) this._parent[rb] = ra;
+      else {
+        this._parent[rb] = ra;
+        this._rank[ra]++;
+      }
+      this.components--;
+      return true;
+    }
+  }
+
+  /* ---------- 6. 手工三路划分快速排序 ---------- */
+  function quicksort(arr, cmp) {
+    const n = arr.length;
+    if (n <= 1) return arr;
+    const compare = cmp || ((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+    const stack = [[0, n - 1]];
+    while (stack.length > 0) {
+      const [lo, hi] = stack.pop();
+      if (hi - lo <= 16) {
+        for (let i = lo + 1; i <= hi; i++) {
+          const cur = arr[i];
+          let j = i - 1;
+          while (j >= lo && compare(arr[j], cur) > 0) {
+            arr[j + 1] = arr[j];
+            j--;
+          }
+          arr[j + 1] = cur;
+        }
+        continue;
+      }
+      const mid = (lo + hi) >> 1;
+      const a = arr[lo], b = arr[mid], c = arr[hi];
+      let pIdx = hi;
+      if ((compare(a, b) <= 0 && compare(b, c) <= 0) || (compare(c, b) <= 0 && compare(b, a) <= 0)) pIdx = mid;
+      else if ((compare(b, a) <= 0 && compare(a, c) <= 0) || (compare(c, a) <= 0 && compare(a, b) <= 0)) pIdx = lo;
+      const tmp0 = arr[lo]; arr[lo] = arr[pIdx]; arr[pIdx] = tmp0;
+      const pivot = arr[lo];
+      let lt = lo, i = lo + 1, gt = hi;
+      while (i <= gt) {
+        const cRes = compare(arr[i], pivot);
+        if (cRes < 0) {
+          const t = arr[lt]; arr[lt] = arr[i]; arr[i] = t;
+          lt++; i++;
+        } else if (cRes > 0) {
+          const t = arr[i]; arr[i] = arr[gt]; arr[gt] = t;
+          gt--;
+        } else i++;
+      }
+      const leftLen = lt - lo;
+      const rightLen = hi - gt;
+      if (leftLen > rightLen) {
+        if (leftLen > 1) stack.push([lo, lt - 1]);
+        if (rightLen > 1) stack.push([gt + 1, hi]);
+      } else {
+        if (rightLen > 1) stack.push([gt + 1, hi]);
+        if (leftLen > 1) stack.push([lo, lt - 1]);
+      }
+    }
+    return arr;
+  }
+
+  /* ---------- 7. 手工链地址法哈希表 ---------- */
+  function hashInt(key) {
+    let h = Math.imul((key ^ (key >>> 16)) >>> 0, 0x45d9f3b) >>> 0;
+    h = Math.imul((h ^ (h >>> 16)) >>> 0, 0x45d9f3b) >>> 0;
+    return (h ^ (h >>> 16)) & 0x7fffffff;
+  }
+
+  class HashTable {
+    constructor(initialCapacity = 32, loadFactor = 0.75) {
+      let cap = 16;
+      while (cap < initialCapacity) cap <<= 1;
+      this._cap = cap;
+      this._mask = cap - 1;
+      this._lf = loadFactor;
+      this._buckets = Array.from({ length: cap }, () => []);
+      this._size = 0;
+    }
+    _rehash(newCap) {
+      const old = this._buckets;
+      this._cap = newCap;
+      this._mask = newCap - 1;
+      this._buckets = Array.from({ length: newCap }, () => []);
+      for (let i = 0; i < old.length; i++) {
+        const b = old[i];
+        for (let j = 0; j < b.length; j++) {
+          const pair = b[j];
+          this._buckets[hashInt(pair[0]) & this._mask].push(pair);
+        }
+      }
+    }
+    put(key, value) {
+      if (this._size + 1 > this._cap * this._lf) this._rehash(this._cap << 1);
+      const bucket = this._buckets[hashInt(key) & this._mask];
+      for (let i = 0; i < bucket.length; i++) {
+        if (bucket[i][0] === key) { bucket[i][1] = value; return; }
+      }
+      bucket.push([key, value]);
+      this._size++;
+    }
+    get(key, defVal = undefined) {
+      const bucket = this._buckets[hashInt(key) & this._mask];
+      for (let i = 0; i < bucket.length; i++) {
+        if (bucket[i][0] === key) return bucket[i][1];
+      }
+      return defVal;
+    }
+    contains(key) {
+      const bucket = this._buckets[hashInt(key) & this._mask];
+      for (let i = 0; i < bucket.length; i++) {
+        if (bucket[i][0] === key) return true;
+      }
+      return false;
+    }
+    clear() {
+      for (let i = 0; i < this._buckets.length; i++) this._buckets[i].length = 0;
+      this._size = 0;
+    }
+    get length() { return this._size; }
+  }
+
+  /* ---------- 8. 手工空间哈希网格 ---------- */
+  class SpatialHashGrid {
+    constructor(cellSize = 2.0, initialCapacity = 128) {
+      this.cellSize = cellSize;
+      this._inv = 1.0 / cellSize;
+      this._table = new HashTable(initialCapacity);
+      this._usedKeys = [];
+    }
+    _pack(cx, cy) {
+      return (((cx + 32768) << 16) | ((cy + 32768) & 0xffff)) >>> 0;
+    }
+    clear() {
+      for (let i = 0; i < this._usedKeys.length; i++) {
+        const b = this._table.get(this._usedKeys[i]);
+        if (b) b.length = 0;
+      }
+      this._usedKeys.length = 0;
+    }
+    insert(entityIdx, x, y, radius) {
+      const minCx = Math.floor((x - radius) * this._inv);
+      const maxCx = Math.floor((x + radius) * this._inv);
+      const minCy = Math.floor((y - radius) * this._inv);
+      const maxCy = Math.floor((y + radius) * this._inv);
+      for (let cy = minCy; cy <= maxCy; cy++) {
+        for (let cx = minCx; cx <= maxCx; cx++) {
+          const key = this._pack(cx, cy);
+          let b = this._table.get(key);
+          if (!b) {
+            b = [entityIdx];
+            this._table.put(key, b);
+            this._usedKeys.push(key);
+          } else {
+            if (b.length === 0) this._usedKeys.push(key);
+            b.push(entityIdx);
+          }
+        }
+      }
+    }
+    query(x, y, radius) {
+      const minCx = Math.floor((x - radius) * this._inv);
+      const maxCx = Math.floor((x + radius) * this._inv);
+      const minCy = Math.floor((y - radius) * this._inv);
+      const maxCy = Math.floor((y + radius) * this._inv);
+      const result = [];
+      const seen = new HashTable(16);
+      for (let cy = minCy; cy <= maxCy; cy++) {
+        for (let cx = minCx; cx <= maxCx; cx++) {
+          const b = this._table.get(this._pack(cx, cy));
+          if (!b || b.length === 0) continue;
+          for (let i = 0; i < b.length; i++) {
+            const idx = b[i];
+            if (!seen.contains(idx)) {
+              seen.put(idx, true);
+              result.push(idx);
+            }
+          }
+        }
+      }
+      return result;
+    }
+    findCollidingPairs(circles) {
+      this.clear();
+      const n = circles.length;
+      for (let i = 0; i < n; i++) this.insert(i, circles[i][0], circles[i][1], circles[i][2]);
+      const pairs = [];
+      const checked = new HashTable(Math.max(32, n * 2));
+      for (let k = 0; k < this._usedKeys.length; k++) {
+        const b = this._table.get(this._usedKeys[k]);
+        if (!b || b.length < 2) continue;
+        for (let a = 0; a < b.length; a++) {
+          const i = b[a];
+          const ci = circles[i];
+          for (let bb = a + 1; bb < b.length; bb++) {
+            const j = b[bb];
+            const lo = i < j ? i : j;
+            const hi = i < j ? j : i;
+            const pk = lo * n + hi;
+            if (checked.contains(pk)) continue;
+            checked.put(pk, true);
+            const cj = circles[j];
+            const dx = ci[0] - cj[0], dy = ci[1] - cj[1], rr = ci[2] + cj[2];
+            if (dx * dx + dy * dy <= rr * rr) pairs.push([lo, hi]);
+          }
+        }
+      }
+      return pairs;
+    }
+  }
+
+  function naiveFindCollidingPairs(circles) {
+    const pairs = [];
+    const n = circles.length;
+    for (let i = 0; i < n; i++) {
+      const ci = circles[i];
+      for (let j = i + 1; j < n; j++) {
+        const cj = circles[j];
+        const dx = ci[0] - cj[0], dy = ci[1] - cj[1], rr = ci[2] + cj[2];
+        if (dx * dx + dy * dy <= rr * rr) pairs.push([i, j]);
+      }
+    }
+    return pairs;
+  }
+
+  /* ---------- 9. 最小堆事件调度器 ---------- */
+  class EventScheduler {
+    constructor() {
+      this._heap = new MinHeap((a, b) => (a.triggerTime !== b.triggerTime ? a.triggerTime - b.triggerTime : a.seq - b.seq));
+      this._seq = 0;
+    }
+    schedule(triggerTime, kind, payload = null) {
+      const ev = { triggerTime, seq: this._seq++, kind, payload };
+      this._heap.push(ev);
+      return ev;
+    }
+    popReady(currentTime) {
+      const ready = [];
+      const eps = 1e-9;
+      while (!this._heap.isEmpty() && this._heap.peek().triggerTime <= currentTime + eps) {
+        ready.push(this._heap.pop());
+      }
+      return ready;
+    }
+    clear() {
+      this._heap.clear();
+      this._seq = 0;
+    }
+    get length() { return this._heap.length; }
+  }
+
+  /* ---------- 10. 参数校验（与 Python 严格一致） ---------- */
+  function validateGenerationParams(seed, width, height, minRoomSize = 5, loopRatio = 0.20) {
+    const sStr = String(seed).trim();
+    if (!/^-?\d+$/.test(sStr)) {
+      throw new Error(`种子参数非法：'${seed}' 不是有效整数，请输入如 2026201 的整数。`);
+    }
+    const seedInt = parseInt(sStr, 10);
+
+    function parseIntRange(val, name, lo, hi) {
+      const str = String(val).trim();
+      if (!/^-?\d+$/.test(str)) throw new Error(`${name}参数非法：'${val}' 不是有效整数。`);
+      const iv = parseInt(str, 10);
+      if (iv < lo || iv > hi) throw new Error(`${name}越界：${iv}，合法范围为 [${lo}, ${hi}]。`);
+      return iv;
+    }
+
+    const w = parseIntRange(width, "地图宽度", 25, 81);
+    const h = parseIntRange(height, "地图高度", 19, 61);
+    const mr = parseIntRange(minRoomSize, "最小房间尺寸", 4, 8);
+    if ((w - 2) < (mr + 2) * 2 || (h - 2) < (mr + 2) * 2) {
+      throw new Error(`最小房间尺寸(${mr})相对地图尺寸(${w}x${h})过大，无法切分出足够房间；请增大地图尺寸或减小最小房间尺寸。`);
+    }
+    const lrStr = String(loopRatio).trim();
+    const lr = Number(lrStr);
+    if (lrStr === "" || Number.isNaN(lr) || !Number.isFinite(lr)) {
+      throw new Error(`加环比例参数非法：'${loopRatio}' 不是有效数值。`);
+    }
+    if (lr < 0.0 || lr > 0.60) {
+      throw new Error(`加环比例越界：${lr}，合法范围为 [0.0, 0.6]。`);
+    }
+    return [seedInt, w, h, mr, lr];
+  }
+
+  /* ---------- 11. BSP 二叉树与地牢生成（逐格同源 Python） ---------- */
+  function buildBspTree(width, height, minRoomSize, rng, maxDepth = 5) {
+    const minLeaf = minRoomSize + 2;
+    let nextNodeId = 0;
+    const rooms = [];
+    const steps = [];
+
+    function allocNode(x, y, w, h, depth) {
+      return { nodeId: nextNodeId++, x, y, w, h, depth, splitAxis: null, splitPos: null, left: null, right: null, room: null };
+    }
+    const rootNode = allocNode(1, 1, width - 2, height - 2, 0);
+
+    function splitNode(node) {
+      if (node.depth >= maxDepth) return;
+      const canV = node.w >= minLeaf * 2;
+      const canH = node.h >= minLeaf * 2;
+      if (!canV && !canH) return;
+      let axis;
+      if (canV && canH) {
+        if (node.w > node.h * 1.25) axis = "V";
+        else if (node.h > node.w * 1.25) axis = "H";
+        else axis = rng.nextFloat() < 0.5 ? "V" : "H";
+      } else if (canV) axis = "V";
+      else axis = "H";
+
+      if (axis === "V") {
+        const cut = rng.randint(minLeaf, node.w - minLeaf);
+        node.splitAxis = "V";
+        node.splitPos = node.x + cut;
+        node.left = allocNode(node.x, node.y, cut, node.h, node.depth + 1);
+        node.right = allocNode(node.x + cut, node.y, node.w - cut, node.h, node.depth + 1);
+      } else {
+        const cut = rng.randint(minLeaf, node.h - minLeaf);
+        node.splitAxis = "H";
+        node.splitPos = node.y + cut;
+        node.left = allocNode(node.x, node.y, node.w, cut, node.depth + 1);
+        node.right = allocNode(node.x, node.y + cut, node.w, node.h - cut, node.depth + 1);
+      }
+      steps.push({ type: "split", nodeId: node.nodeId, axis: node.splitAxis, pos: node.splitPos, rect: [node.x, node.y, node.w, node.h], depth: node.depth });
+      splitNode(node.left);
+      splitNode(node.right);
+    }
+    splitNode(rootNode);
+
+    function collectLeaves(n, out) {
+      if (!n.left && !n.right) { out.push(n); return; }
+      if (n.left) collectLeaves(n.left, out);
+      if (n.right) collectLeaves(n.right, out);
+    }
+
+    while (true) {
+      const leaves = [];
+      collectLeaves(rootNode, leaves);
+      if (leaves.length >= 5) break;
+      let bestLeaf = null, bestArea = -1;
+      for (let i = 0; i < leaves.length; i++) {
+        const lf = leaves[i];
+        if (lf.w >= minLeaf * 2 || lf.h >= minLeaf * 2) {
+          const area = lf.w * lf.h;
+          if (area > bestArea) { bestArea = area; bestLeaf = lf; }
+        }
+      }
+      if (!bestLeaf) break;
+      if (bestLeaf.w >= minLeaf * 2 && (bestLeaf.w >= bestLeaf.h || bestLeaf.h < minLeaf * 2)) {
+        const cut = Math.floor(bestLeaf.w / 2);
+        bestLeaf.splitAxis = "V";
+        bestLeaf.splitPos = bestLeaf.x + cut;
+        bestLeaf.left = allocNode(bestLeaf.x, bestLeaf.y, cut, bestLeaf.h, bestLeaf.depth + 1);
+        bestLeaf.right = allocNode(bestLeaf.x + cut, bestLeaf.y, bestLeaf.w - cut, bestLeaf.h, bestLeaf.depth + 1);
+      } else {
+        const cut = Math.floor(bestLeaf.h / 2);
+        bestLeaf.splitAxis = "H";
+        bestLeaf.splitPos = bestLeaf.y + cut;
+        bestLeaf.left = allocNode(bestLeaf.x, bestLeaf.y, bestLeaf.w, cut, bestLeaf.depth + 1);
+        bestLeaf.right = allocNode(bestLeaf.x, bestLeaf.y + cut, bestLeaf.w, bestLeaf.h - cut, bestLeaf.depth + 1);
+      }
+      steps.push({ type: "split", nodeId: bestLeaf.nodeId, axis: bestLeaf.splitAxis, pos: bestLeaf.splitPos, rect: [bestLeaf.x, bestLeaf.y, bestLeaf.w, bestLeaf.h], depth: bestLeaf.depth });
+    }
+
+    const leaves = [];
+    collectLeaves(rootNode, leaves);
+    for (let idx = 0; idx < leaves.length; idx++) {
+      const lf = leaves[idx];
+      const maxRw = lf.w - 2;
+      const maxRh = lf.h - 2;
+      const rwLo = Math.min(minRoomSize, maxRw);
+      const rhLo = Math.min(minRoomSize, maxRh);
+      const rwHi = Math.max(rwLo, Math.min(maxRw, minRoomSize + 5));
+      const rhHi = Math.max(rhLo, Math.min(maxRh, minRoomSize + 4));
+      const rw = rng.randint(rwLo, rwHi);
+      const rh = rng.randint(rhLo, rhHi);
+      const rx = lf.x + 1 + rng.randint(0, Math.max(0, maxRw - rw));
+      const ry = lf.y + 1 + rng.randint(0, Math.max(0, maxRh - rh));
+      const room = {
+        roomId: idx, x: rx, y: ry, w: rw, h: rh,
+        cx: rx + Math.floor(rw / 2), cy: ry + Math.floor(rh / 2),
+        role: "normal", doorways: [],
+      };
+      lf.room = room;
+      rooms.push(room);
+      steps.push({ type: "room", roomId: idx, nodeId: lf.nodeId, rect: [rx, ry, rw, rh] });
+    }
+    return { root: rootNode, rooms, steps };
+  }
+
+  function traverseBsp(rootNode) {
+    const label = (n) => (n.room ? `N${n.nodeId}(R${n.room.roomId})` : `N${n.nodeId}(${n.splitAxis || "?"})`);
+    const preorder = [];
+    const st = new ArrayStack();
+    st.push(rootNode);
+    while (!st.isEmpty()) {
+      const cur = st.pop();
+      preorder.push(label(cur));
+      if (cur.right) st.push(cur.right);
+      if (cur.left) st.push(cur.left);
+    }
+    const inorder = [];
+    const st2 = new ArrayStack();
+    let curr = rootNode;
+    while (curr || !st2.isEmpty()) {
+      while (curr) { st2.push(curr); curr = curr.left; }
+      curr = st2.pop();
+      inorder.push(label(curr));
+      curr = curr.right;
+    }
+    const postorder = [];
+    const st3 = new ArrayStack();
+    st3.push([rootNode, false]);
+    while (!st3.isEmpty()) {
+      const [node, visited] = st3.pop();
+      if (visited) postorder.push(label(node));
+      else {
+        st3.push([node, true]);
+        if (node.right) st3.push([node.right, false]);
+        if (node.left) st3.push([node.left, false]);
+      }
+    }
+    const levelorder = [];
+    const q = new CircularQueue();
+    q.enqueue(rootNode);
+    while (!q.isEmpty()) {
+      const cur = q.dequeue();
+      levelorder.push(label(cur));
+      if (cur.left) q.enqueue(cur.left);
+      if (cur.right) q.enqueue(cur.right);
+    }
+    return { preorder, inorder, postorder, levelorder };
+  }
+
+  function carveCorridor(grid, x1, y1, x2, y2, horizFirst, w, h) {
+    const cells = [];
+    function carveTile(x, y) {
+      if (x >= 1 && x < w - 1 && y >= 1 && y < h - 1 && grid[y][x] === TILE_WALL) {
+        grid[y][x] = TILE_CORRIDOR;
+      }
+    }
+    function brush(cx, cy) {
+      carveTile(cx, cy);
+      if (cx + 1 < w - 1) carveTile(cx + 1, cy);
+      if (cy + 1 < h - 1) carveTile(cx, cy + 1);
+      cells.push([cx, cy]);
+    }
+    if (horizFirst) {
+      const sx = x2 >= x1 ? 1 : -1;
+      for (let x = x1; x !== x2 + sx; x += sx) brush(x, y1);
+      const sy = y2 >= y1 ? 1 : -1;
+      for (let y = y1; y !== y2 + sy; y += sy) brush(x2, y);
+    } else {
+      const sy = y2 >= y1 ? 1 : -1;
+      for (let y = y1; y !== y2 + sy; y += sy) brush(x1, y);
+      const sx = x2 >= x1 ? 1 : -1;
+      for (let x = x1; x !== x2 + sx; x += sx) brush(x, y2);
+    }
+    return cells;
+  }
+
+  function roomBfsDistances(n, adj, src) {
+    const dist = new Array(n).fill(-1);
+    dist[src] = 0;
+    const q = new CircularQueue(Math.max(8, n));
+    q.enqueue(src);
+    while (!q.isEmpty()) {
+      const u = q.dequeue();
+      for (let i = 0; i < adj[u].length; i++) {
+        const v = adj[u][i];
+        if (dist[v] === -1) { dist[v] = dist[u] + 1; q.enqueue(v); }
+      }
+    }
+    return dist;
+  }
+
+  function cmpEdgeTuple(a, b) {
+    if (a[0] !== b[0]) return a[0] - b[0];
+    if (a[1] !== b[1]) return a[1] - b[1];
+    return a[2] - b[2];
+  }
+
+  function generateDungeon(seed = DEFAULT_SEED, width = 45, height = 33, minRoomSize = 5, loopRatio = 0.20) {
+    const [seedInt, w, h, mr, lr] = validateGenerationParams(seed, width, height, minRoomSize, loopRatio);
+    const genRng = new Mulberry32(seedInt);
+    const { root: bspRoot, rooms, steps: buildSteps } = buildBspTree(w, h, mr, genRng, 5);
+    const bspTraversals = traverseBsp(bspRoot);
+
+    const grid = Array.from({ length: h }, () => new Array(w).fill(TILE_WALL));
+    for (let i = 0; i < rooms.length; i++) {
+      const r = rooms[i];
+      for (let ry = r.y; ry < r.y + r.h; ry++) {
+        for (let rx = r.x; rx < r.x + r.w; rx++) grid[ry][rx] = TILE_FLOOR;
+      }
+    }
+
+    const nRooms = rooms.length;
+    const allEdges = [];
+    for (let i = 0; i < nRooms; i++) {
+      for (let j = i + 1; j < nRooms; j++) {
+        const dist = Math.abs(rooms[i].cx - rooms[j].cx) + Math.abs(rooms[i].cy - rooms[j].cy);
+        allEdges.push([dist, i, j]);
+      }
+    }
+    quicksort(allEdges, cmpEdgeTuple);
+
+    const uf = new UnionFind(nRooms);
+    const mstEdges = [];
+    const extraCandidates = [];
+    for (let i = 0; i < allEdges.length; i++) {
+      const [dist, u, v] = allEdges[i];
+      if (uf.union(u, v)) mstEdges.push({ u, v, weight: dist, isMst: true });
+      else extraCandidates.push([dist, u, v]);
+    }
+
+    const targetLoops = Math.floor(mstEdges.length * lr + 0.5);
+    const loopEdges = [];
+    if (targetLoops > 0 && extraCandidates.length > 0) {
+      const poolLimit = Math.min(extraCandidates.length, Math.max(targetLoops * 2, 4));
+      const pool = extraCandidates.slice(0, poolLimit);
+      genRng.shuffleInPlace(pool);
+      const chosen = pool.slice(0, Math.min(targetLoops, pool.length));
+      quicksort(chosen, cmpEdgeTuple);
+      for (let i = 0; i < chosen.length; i++) {
+        loopEdges.push({ u: chosen[i][1], v: chosen[i][2], weight: chosen[i][0], isMst: false });
+      }
+    }
+
+    const adj = Array.from({ length: nRooms }, () => []);
+    const allCorridors = mstEdges.concat(loopEdges);
+    for (let i = 0; i < allCorridors.length; i++) {
+      const e = allCorridors[i];
+      const r1 = rooms[e.u], r2 = rooms[e.v];
+      const horizFirst = genRng.nextFloat() < 0.5;
+      const cells = carveCorridor(grid, r1.cx, r1.cy, r2.cx, r2.cy, horizFirst, w, h);
+      adj[e.u].push(e.v);
+      adj[e.v].push(e.u);
+      buildSteps.push({ type: "corridor", u: e.u, v: e.v, isMst: e.isMst, cells });
+    }
+
+    for (let i = 0; i < rooms.length; i++) {
+      const room = rooms[i];
+      const doors = [];
+      for (let dx = room.x; dx < room.x + room.w; dx++) {
+        if (room.y - 1 >= 1 && grid[room.y - 1][dx] !== TILE_WALL) doors.push([dx, room.y - 1]);
+        if (room.y + room.h < h - 1 && grid[room.y + room.h][dx] !== TILE_WALL) doors.push([dx, room.y + room.h]);
+      }
+      for (let dy = room.y; dy < room.y + room.h; dy++) {
+        if (room.x - 1 >= 1 && grid[dy][room.x - 1] !== TILE_WALL) doors.push([room.x - 1, dy]);
+        if (room.x + room.w < w - 1 && grid[dy][room.x + room.w] !== TILE_WALL) doors.push([room.x + room.w, dy]);
+      }
+      room.doorways = doors;
+    }
+
+    const d0 = roomBfsDistances(nRooms, adj, 0);
+    let startRoomId = 0;
+    for (let i = 0; i < nRooms; i++) if (d0[i] > d0[startRoomId]) startRoomId = i;
+    const dFromStart = roomBfsDistances(nRooms, adj, startRoomId);
+    let bossRoomId = startRoomId, bestBossScore = -1;
+    for (let i = 0; i < nRooms; i++) {
+      if (i === startRoomId) continue;
+      const md = Math.abs(rooms[i].cx - rooms[startRoomId].cx) + Math.abs(rooms[i].cy - rooms[startRoomId].cy);
+      const score = dFromStart[i] * 10000 + md;
+      if (score > bestBossScore) { bestBossScore = score; bossRoomId = i; }
+    }
+    rooms[startRoomId].role = "start";
+    rooms[bossRoomId].role = "boss";
+
+    const crystalRoomIds = [];
+    const chosenSpecial = new Set([startRoomId, bossRoomId]);
+    for (let c = 0; c < 3; c++) {
+      let bestRid = -1, bestMinD = -1;
+      for (let rid = 0; rid < nRooms; rid++) {
+        if (chosenSpecial.has(rid)) continue;
+        let minD = 1e9;
+        for (const sid of chosenSpecial) {
+          const md = Math.abs(rooms[rid].cx - rooms[sid].cx) + Math.abs(rooms[rid].cy - rooms[sid].cy);
+          if (md < minD) minD = md;
+        }
+        if (minD > bestMinD) { bestMinD = minD; bestRid = rid; }
+      }
+      if (bestRid !== -1) {
+        rooms[bestRid].role = "crystal";
+        crystalRoomIds.push(bestRid);
+        chosenSpecial.add(bestRid);
+      }
+    }
+
+    const combatRoomIds = [];
+    for (let rid = 0; rid < nRooms; rid++) {
+      if (rooms[rid].role === "normal" && combatRoomIds.length < 4) {
+        rooms[rid].role = "combat";
+        combatRoomIds.push(rid);
+      }
+    }
+
+    const startPos = [rooms[startRoomId].cx, rooms[startRoomId].cy];
+    const exitPos = [rooms[bossRoomId].cx, rooms[bossRoomId].cy];
+    const crystalPositions = crystalRoomIds.map((rid) => [rooms[rid].cx, rooms[rid].cy]);
+    const protectedSet = new Set();
+    for (const [px, py] of [startPos, exitPos].concat(crystalPositions)) {
+      for (let oy = -1; oy <= 1; oy++) {
+        for (let ox = -1; ox <= 1; ox++) protectedSet.add(`${px + ox},${py + oy}`);
+      }
+    }
+    for (const r of rooms) {
+      for (const [dx, dy] of r.doorways) protectedSet.add(`${dx},${dy}`);
+    }
+
+    let corridorTileCount = 0, mudTileCount = 0, trapTileCount = 0;
+    const sr = rooms[startRoomId];
+    for (let y = 1; y < h - 1; y++) {
+      for (let x = 1; x < w - 1; x++) {
+        const t = grid[y][x];
+        if (t === TILE_CORRIDOR) corridorTileCount++;
+        if ((t === TILE_FLOOR || t === TILE_CORRIDOR) && !protectedSet.has(`${x},${y}`)) {
+          if (x >= sr.x && x < sr.x + sr.w && y >= sr.y && y < sr.y + sr.h) continue;
+          const r = genRng.nextFloat();
+          if (t === TILE_CORRIDOR) {
+            if (r < 0.14) { grid[y][x] = TILE_MUD; mudTileCount++; }
+            else if (r < 0.21) { grid[y][x] = TILE_TRAP; trapTileCount++; }
+          } else {
+            if (r < 0.08) { grid[y][x] = TILE_MUD; mudTileCount++; }
+            else if (r < 0.12) { grid[y][x] = TILE_TRAP; trapTileCount++; }
+          }
+        }
+      }
+    }
+    buildSteps.push({ type: "decorate", startRoom: startRoomId, bossRoom: bossRoomId, crystalRooms: crystalRoomIds.slice(), mudCount: mudTileCount, trapCount: trapTileCount });
+
+    return {
+      seed: seedInt, width: w, height: h, minRoomSize: mr, loopRatio: lr,
+      grid, bspRoot, bspTraversals, rooms, mstEdges, loopEdges,
+      startRoomId, bossRoomId, crystalRoomIds, combatRoomIds,
+      startPos, exitPos, crystalPositions,
+      corridorTileCount, mudTileCount, trapTileCount, buildSteps,
+    };
+  }
+
+  /* ---------- 12. 寻路算法：BFS / Dijkstra / 距离场 / 状态图 BFS ---------- */
+  function bfsShortestPath(grid, width, height, start, goal) {
+    const [sx, sy] = start, [gx, gy] = goal;
+    if (grid[sy][sx] === TILE_WALL || grid[gy][gx] === TILE_WALL) {
+      return { found: false, path: [], visitedOrder: [], exploredCount: 0, steps: 0, totalCost: 0 };
+    }
+    const visited = Array.from({ length: height }, () => new Array(width).fill(false));
+    const px = Array.from({ length: height }, () => new Array(width).fill(-1));
+    const py = Array.from({ length: height }, () => new Array(width).fill(-1));
+    const visitedOrder = [];
+    const q = new CircularQueue(64);
+    visited[sy][sx] = true;
+    q.enqueue([sx, sy]);
+    let found = false;
+    while (!q.isEmpty()) {
+      const [cx, cy] = q.dequeue();
+      visitedOrder.push([cx, cy]);
+      if (cx === gx && cy === gy) { found = true; break; }
+      for (let i = 0; i < 4; i++) {
+        const nx = cx + DIRS_4[i][0], ny = cy + DIRS_4[i][1];
+        if (nx >= 0 && nx < width && ny >= 0 && ny < height && !visited[ny][nx] && grid[ny][nx] !== TILE_WALL) {
+          visited[ny][nx] = true;
+          px[ny][nx] = cx;
+          py[ny][nx] = cy;
+          q.enqueue([nx, ny]);
+        }
+      }
+    }
+    if (!found) return { found: false, path: [], visitedOrder, exploredCount: visitedOrder.length, steps: 0, totalCost: 0 };
+    const path = [];
+    let cx = gx, cy = gy;
+    while (cx !== -1 && cy !== -1) {
+      path.push([cx, cy]);
+      if (cx === sx && cy === sy) break;
+      const nx = px[cy][cx], ny = py[cy][cx];
+      cx = nx; cy = ny;
+    }
+    path.reverse();
+    let totalCost = 0;
+    for (let i = 1; i < path.length; i++) totalCost += TILE_COST[grid[path[i][1]][path[i][0]]] || 1;
+    return { found: true, path, visitedOrder, exploredCount: visitedOrder.length, steps: path.length - 1, totalCost };
+  }
+
+  function dijkstraShortestPath(grid, width, height, start, goal) {
+    const [sx, sy] = start, [gx, gy] = goal;
+    if (grid[sy][sx] === TILE_WALL || grid[gy][gx] === TILE_WALL) {
+      return { found: false, path: [], visitedOrder: [], exploredCount: 0, steps: 0, totalCost: 0 };
+    }
+    const dist = Array.from({ length: height }, () => new Array(width).fill(INF_DIST));
+    const settled = Array.from({ length: height }, () => new Array(width).fill(false));
+    const px = Array.from({ length: height }, () => new Array(width).fill(-1));
+    const py = Array.from({ length: height }, () => new Array(width).fill(-1));
+    const visitedOrder = [];
+    const heap = new MinHeap((a, b) => (a[0] !== b[0] ? a[0] - b[0] : a[1] - b[1]));
+    dist[sy][sx] = 0;
+    let seq = 0;
+    heap.push([0, seq++, sx, sy]);
+    let found = false;
+    while (!heap.isEmpty()) {
+      const [d, , cx, cy] = heap.pop();
+      if (settled[cy][cx]) continue;
+      settled[cy][cx] = true;
+      visitedOrder.push([cx, cy]);
+      if (cx === gx && cy === gy) { found = true; break; }
+      for (let i = 0; i < 4; i++) {
+        const nx = cx + DIRS_4[i][0], ny = cy + DIRS_4[i][1];
+        if (nx >= 0 && nx < width && ny >= 0 && ny < height && !settled[ny][nx] && grid[ny][nx] !== TILE_WALL) {
+          const nd = d + (TILE_COST[grid[ny][nx]] || 1);
+          if (nd < dist[ny][nx]) {
+            dist[ny][nx] = nd;
+            px[ny][nx] = cx;
+            py[ny][nx] = cy;
+            heap.push([nd, seq++, nx, ny]);
+          }
+        }
+      }
+    }
+    if (!found) return { found: false, path: [], visitedOrder, exploredCount: visitedOrder.length, steps: 0, totalCost: 0 };
+    const path = [];
+    let cx = gx, cy = gy;
+    while (cx !== -1 && cy !== -1) {
+      path.push([cx, cy]);
+      if (cx === sx && cy === sy) break;
+      const nx = px[cy][cx], ny = py[cy][cx];
+      cx = nx; cy = ny;
+    }
+    path.reverse();
+    return { found: true, path, visitedOrder, exploredCount: visitedOrder.length, steps: path.length - 1, totalCost: dist[gy][gx] };
+  }
+
+  function computeDistanceField(grid, width, height, target, lockedDoorsSet = null) {
+    const dist = Array.from({ length: height }, () => new Array(width).fill(-1));
+    const [tx, ty] = target;
+    if (tx < 0 || tx >= width || ty < 0 || ty >= height || grid[ty][tx] === TILE_WALL) return dist;
+    if (lockedDoorsSet && lockedDoorsSet.has(ty * width + tx)) return dist;
+    const q = new CircularQueue(128);
+    dist[ty][tx] = 0;
+    q.enqueue([tx, ty]);
+    while (!q.isEmpty()) {
+      const [cx, cy] = q.dequeue();
+      const nd = dist[cy][cx] + 1;
+      for (let i = 0; i < 4; i++) {
+        const nx = cx + DIRS_4[i][0], ny = cy + DIRS_4[i][1];
+        if (nx >= 0 && nx < width && ny >= 0 && ny < height && dist[ny][nx] === -1 && grid[ny][nx] !== TILE_WALL) {
+          if (lockedDoorsSet && lockedDoorsSet.has(ny * width + nx)) continue;
+          dist[ny][nx] = nd;
+          q.enqueue([nx, ny]);
+        }
+      }
+    }
+    return dist;
+  }
+
+  function solveCrystalCollectionBfs(grid, width, height, start, crystals, goal) {
+    const [sx, sy] = start, [gx, gy] = goal;
+    const k = crystals.length;
+    const fullMask = (1 << k) - 1;
+    const crystalBit = new HashTable(16);
+    for (let i = 0; i < k; i++) {
+      const key = crystals[i][1] * width + crystals[i][0];
+      crystalBit.put(key, (crystalBit.get(key, 0) || 0) | (1 << i));
+    }
+    const pack = (x, y, mask) => ((y * width + x) << k) | mask;
+    const initMask = crystalBit.get(sy * width + sx, 0) || 0;
+    const startState = pack(sx, sy, initMask);
+    const parentMap = new HashTable(Math.max(256, width * height));
+    parentMap.put(startState, -1);
+    const q = new CircularQueue(256);
+    q.enqueue([sx, sy, initMask]);
+    let explored = 0, endState = -1;
+    while (!q.isEmpty()) {
+      const [cx, cy, mask] = q.dequeue();
+      explored++;
+      if (cx === gx && cy === gy && mask === fullMask) { endState = pack(cx, cy, mask); break; }
+      const curState = pack(cx, cy, mask);
+      for (let i = 0; i < 4; i++) {
+        const nx = cx + DIRS_4[i][0], ny = cy + DIRS_4[i][1];
+        if (nx >= 0 && nx < width && ny >= 0 && ny < height && grid[ny][nx] !== TILE_WALL) {
+          const bit = crystalBit.get(ny * width + nx, 0) || 0;
+          const nmask = mask | bit;
+          const nstate = pack(nx, ny, nmask);
+          if (!parentMap.contains(nstate)) {
+            parentMap.put(nstate, curState);
+            q.enqueue([nx, ny, nmask]);
+          }
+        }
+      }
+    }
+    if (endState === -1) {
+      return { found: false, path: [], steps: 0, totalCost: 0, exploredStates: explored, crystalOrder: [], note: "理论最短收集路线（不计怪物与战斗）" };
+    }
+    const rev = [];
+    let cur = endState;
+    const maskBits = (1 << k) - 1;
+    while (cur !== -1) {
+      const m = cur & maskBits;
+      const posIdx = cur >> k;
+      const py = Math.floor(posIdx / width), px = posIdx % width;
+      rev.push([px, py, m]);
+      const nxt = parentMap.get(cur, -1);
+      cur = nxt === undefined ? -1 : nxt;
+    }
+    rev.reverse();
+    const path = rev.map((r) => [r[0], r[1]]);
+    const crystalOrder = [];
+    let prevM = 0;
+    for (let i = 0; i < rev.length; i++) {
+      const diff = rev[i][2] & (~prevM);
+      if (diff) {
+        for (let b = 0; b < k; b++) if (diff & (1 << b)) crystalOrder.push(b);
+      }
+      prevM = rev[i][2];
+    }
+    let totalCost = 0;
+    for (let i = 1; i < path.length; i++) totalCost += TILE_COST[grid[path[i][1]][path[i][0]]] || 1;
+    return { found: true, path, steps: path.length - 1, totalCost, exploredStates: explored, crystalOrder, note: "理论最短收集路线（不计怪物与战斗）" };
+  }
+
+  function evaluateStarRating(elapsedTime, baselineTime, hp, maxHp, hitsTaken) {
+    const safeBase = Math.max(1.0, baselineTime);
+    const timeRatio = elapsedTime / safeBase;
+    const hpRatio = Math.max(0.0, hp) / Math.max(1, maxHp);
+    const t3 = STAR_THRESHOLDS.threeStar;
+    const t2 = STAR_THRESHOLDS.twoStar;
+    let stars = 1, grade = "一星·险胜脱出";
+    if (timeRatio <= t3.maxTimeRatio && hpRatio >= t3.minHpRatio && hitsTaken <= t3.maxHitsTaken) {
+      stars = 3; grade = "三星·星晶大师";
+    } else if (timeRatio <= t2.maxTimeRatio && hpRatio >= t2.minHpRatio && hitsTaken <= t2.maxHitsTaken) {
+      stars = 2; grade = "二星·稳健探险者";
+    }
+    return {
+      stars, grade,
+      elapsedTime: Math.round(elapsedTime * 100) / 100,
+      baselineTime: Math.round(safeBase * 100) / 100,
+      timeRatio: Math.round(timeRatio * 1000) / 1000,
+      hpRatio: Math.round(hpRatio * 1000) / 1000,
+      hitsTaken,
+    };
+  }
+
+  /* ---------- 13. 固定时间步长实时动作引擎（与 Python GameEngine 逐 tick 同步） ---------- */
+  class GameEngine {
+    constructor(seed = DEFAULT_SEED, difficulty = DEFAULT_DIFFICULTY) {
+      const dKey = String(difficulty).trim().toLowerCase();
+      if (!DIFFICULTIES[dKey]) throw new Error(`难度参数非法：'${difficulty}'，仅支持 easy / normal / hard。`);
+      this.cfg = DIFFICULTIES[dKey];
+      this.dungeon = generateDungeon(seed, this.cfg.width, this.cfg.height, this.cfg.minRoomSize, this.cfg.loopRatio);
+      this.playRng = new Mulberry32(((this.dungeon.seed ^ 0x9E3779B9) >>> 0));
+      this.collectionRoute = solveCrystalCollectionBfs(
+        this.dungeon.grid, this.dungeon.width, this.dungeon.height,
+        this.dungeon.startPos, this.dungeon.crystalPositions, this.dungeon.exitPos
+      );
+      this.baselineTime = this.collectionRoute.steps / this.cfg.playerSpeed + this.cfg.combatParSeconds;
+
+      this.px = this.dungeon.startPos[0] + 0.5;
+      this.py = this.dungeon.startPos[1] + 0.5;
+      this.facingX = 1.0;
+      this.facingY = 0.0;
+      this.hp = this.cfg.playerMaxHp;
+      this.maxHp = this.cfg.playerMaxHp;
+      this.atk = this.cfg.playerAtk;
+      this.speed = this.cfg.playerSpeed;
+      this.atkCd = this.cfg.playerAtkCd;
+      this.atkTimer = 0.0;
+      this.dashCd = this.cfg.dashCd;
+      this.dashCdTimer = 0.0;
+      this.dashTimer = 0.0;
+      this.dashDx = 1.0;
+      this.dashDy = 0.0;
+      this.invulnTimer = 0.0;
+      this.trapCdTimer = 0.0;
+      this.playerHitFlash = 0.0;
+
+      this.tick = 0;
+      this.activeTicks = 0;
+      this.runStarted = false;
+      this.elapsedTime = 0.0;
+      this.status = "playing";
+      this.crystalsCollected = 0;
+      this.collectedCrystalMask = 0;
+      this.kills = 0;
+      this.hitsTaken = 0;
+      this.damageDealt = 0;
+      this.healDropsSpawned = 0;
+      this.upgradesTaken = [];
+      this.pendingUpgrades = [];
+      this.bannerMessage = "探索地牢，集齐 3 颗星晶后开启首领房！";
+      this.bannerTimer = 4.0;
+
+      this.clearedRooms = new Set([this.dungeon.startRoomId]);
+      for (const r of this.dungeon.rooms) if (r.role === "normal") this.clearedRooms.add(r.roomId);
+      this.activeRoomId = null;
+      this.lockedDoors = new Set();
+      this.bossSealed = true;
+      this._applyBossSeal(true);
+
+      this.explored = Array.from({ length: this.dungeon.height }, () => new Array(this.dungeon.width).fill(false));
+      this.discoveredRooms = new Set([this.dungeon.startRoomId]);
+
+      this._nextEntityId = 1;
+      this._nextProjId = 1;
+      this._nextPickupId = 1;
+      this.monsters = [];
+      this.projectiles = [];
+      this.pickups = [];
+      this.floatingTexts = [];
+      this.particles = [];
+
+      this.waveQueue = new CircularQueue(32);
+      this.scheduler = new EventScheduler();
+      this.monsterHash = new SpatialHashGrid(2.0, 64);
+      this.pickupHash = new SpatialHashGrid(2.0, 32);
+      this.distanceField = [];
+      this._dfPlayerTile = [-1, -1];
+      this._dfNextRecomputeTick = 0;
+      this.distanceFieldRecomputes = 0;
+
+      this._updateFogOfWar();
+      this._recomputeDistanceField(true);
+    }
+
+    _doorKey(tx, ty) { return ty * this.dungeon.width + tx; }
+    _applyBossSeal(sealed) {
+      const br = this.dungeon.rooms[this.dungeon.bossRoomId];
+      this.bossSealed = sealed;
+      for (const [dx, dy] of br.doorways) {
+        const k = this._doorKey(dx, dy);
+        if (sealed) this.lockedDoors.add(k);
+        else this.lockedDoors.delete(k);
+      }
+    }
+    _addText(x, y, text, color) { this.floatingTexts.push({ x, y, text, color, ttl: 0.75 }); }
+    _addBurst(x, y, color, count = 6) {
+      for (let i = 0; i < count; i++) {
+        const d = RADIAL_8[i % 8];
+        this.particles.push({ x, y, vx: d[0] * (1.8 + (i % 3) * 0.7), vy: d[1] * (1.8 + (i % 3) * 0.7), color, ttl: 0.32 });
+      }
+    }
+    _setBanner(msg, dur = 3.0) { this.bannerMessage = msg; this.bannerTimer = dur; }
+    _isTileBlocked(tx, ty) {
+      if (tx < 0 || ty < 0 || tx >= this.dungeon.width || ty >= this.dungeon.height) return true;
+      if (this.dungeon.grid[ty][tx] === TILE_WALL) return true;
+      if (this.lockedDoors.has(this._doorKey(tx, ty))) return true;
+      return false;
+    }
+    _circleCollidesWall(cx, cy, radius) {
+      const minTx = Math.floor(cx - radius), maxTx = Math.floor(cx + radius);
+      const minTy = Math.floor(cy - radius), maxTy = Math.floor(cy + radius);
+      const r2 = radius * radius;
+      for (let ty = minTy; ty <= maxTy; ty++) {
+        for (let tx = minTx; tx <= maxTx; tx++) {
+          if (!this._isTileBlocked(tx, ty)) continue;
+          const nx = Math.max(tx, Math.min(cx, tx + 1));
+          const ny = Math.max(ty, Math.min(cy, ty + 1));
+          const dx = cx - nx, dy = cy - ny;
+          if (dx * dx + dy * dy < r2) return true;
+        }
+      }
+      return false;
+    }
+    _moveWithSlide(x, y, dx, dy, radius) {
+      if (!this._circleCollidesWall(x + dx, y, radius)) x += dx;
+      if (!this._circleCollidesWall(x, y + dy, radius)) y += dy;
+      return [x, y];
+    }
+    _updateFogOfWar() {
+      const ptx = Math.floor(this.px), pty = Math.floor(this.py);
+      const visR = 6, r2 = 36;
+      const w = this.dungeon.width, h = this.dungeon.height;
+      const y0 = Math.max(0, pty - visR), y1 = Math.min(h - 1, pty + visR);
+      const x0 = Math.max(0, ptx - visR), x1 = Math.min(w - 1, ptx + visR);
+      for (let ty = y0; ty <= y1; ty++) {
+        const dy = ty - pty;
+        for (let tx = x0; tx <= x1; tx++) {
+          const dx = tx - ptx;
+          if (dx * dx + dy * dy <= r2) this.explored[ty][tx] = true;
+        }
+      }
+      for (const room of this.dungeon.rooms) {
+        if (ptx >= room.x && ptx < room.x + room.w && pty >= room.y && pty < room.y + room.h) {
+          this.discoveredRooms.add(room.roomId);
+          for (let ry = Math.max(0, room.y - 1); ry < Math.min(h, room.y + room.h + 1); ry++) {
+            for (let rx = Math.max(0, room.x - 1); rx < Math.min(w, room.x + room.w + 1); rx++) {
+              this.explored[ry][rx] = true;
+            }
+          }
+          break;
+        }
+      }
+    }
+    _recomputeDistanceField(force = false) {
+      const ptx = Math.floor(this.px), pty = Math.floor(this.py);
+      if (force || ptx !== this._dfPlayerTile[0] || pty !== this._dfPlayerTile[1] || this.tick >= this._dfNextRecomputeTick) {
+        this.distanceField = computeDistanceField(
+          this.dungeon.grid, this.dungeon.width, this.dungeon.height, [ptx, pty], this.lockedDoors
+        );
+        this._dfPlayerTile = [ptx, pty];
+        this._dfNextRecomputeTick = this.tick + 12;
+        this.distanceFieldRecomputes++;
+      }
+    }
+    getHintTarget() {
+      const order = this.collectionRoute.crystalOrder.length > 0 ? this.collectionRoute.crystalOrder : [0, 1, 2];
+      for (const cIdx of order) {
+        if (!(this.collectedCrystalMask & (1 << cIdx))) {
+          const [cx, cy] = this.dungeon.crystalPositions[cIdx];
+          const tx = cx + 0.5, ty = cy + 0.5;
+          const dx = tx - this.px, dy = ty - this.py;
+          const dist = Math.sqrt(dx * dx + dy * dy);
+          return {
+            kind: "crystal", label: `下一目标：星晶 #${cIdx + 1}`,
+            x: tx, y: ty, dirX: dist > 1e-6 ? dx / dist : 1.0, dirY: dist > 1e-6 ? dy / dist : 0.0,
+            dist, note: this.collectionRoute.note,
+          };
+        }
+      }
+      const [ex, ey] = this.dungeon.exitPos;
+      const tx = ex + 0.5, ty = ey + 0.5;
+      const dx = tx - this.px, dy = ty - this.py;
+      const dist = Math.sqrt(dx * dx + dy * dy);
+      return {
+        kind: "boss_exit", label: "下一目标：首领房 / 星晶出口",
+        x: tx, y: ty, dirX: dist > 1e-6 ? dx / dist : 1.0, dirY: dist > 1e-6 ? dy / dist : 0.0,
+        dist, note: this.collectionRoute.note,
+      };
+    }
+    togglePause() {
+      if (this.status === "playing") this.status = "paused";
+      else if (this.status === "paused") this.status = "playing";
+    }
+    chooseUpgrade(optionIndex) {
+      if (this.status !== "upgrade" || (optionIndex !== 1 && optionIndex !== 2) || optionIndex > this.pendingUpgrades.length) return false;
+      const choice = this.pendingUpgrades[optionIndex - 1];
+      if (choice.id === "atk_up") this.atk += 1;
+      else if (choice.id === "firerate_up") this.atkCd = Math.max(0.14, this.atkCd * 0.82);
+      else if (choice.id === "speed_up") this.speed = Math.min(8.2, this.speed * 1.14);
+      else if (choice.id === "dash_up") this.dashCd = Math.max(0.85, this.dashCd * 0.78);
+      this.upgradesTaken.push(choice.id);
+      this.pendingUpgrades = [];
+      this.status = "playing";
+      this._setBanner(`获得强化：${choice.name}（${choice.desc}）`, 2.5);
+      this._addText(this.px, this.py - 0.5, choice.name, "#38bdf8");
+      return true;
+    }
+    _pickSpawnPosition(room) {
+      let bestPos = [room.cx + 0.5, room.cy + 0.5], bestD2 = -1.0;
+      for (let i = 0; i < 12; i++) {
+        const tx = this.playRng.randint(room.x, room.x + room.w - 1);
+        const ty = this.playRng.randint(room.y, room.y + room.h - 1);
+        if (this.dungeon.grid[ty][tx] === TILE_WALL) continue;
+        const cx = tx + 0.5, cy = ty + 0.5;
+        const d2 = (cx - this.px) * (cx - this.px) + (cy - this.py) * (cy - this.py);
+        if (d2 >= 5.5) return [cx, cy];
+        if (d2 > bestD2) { bestD2 = d2; bestPos = [cx, cy]; }
+      }
+      return bestPos;
+    }
+    _checkRoomEntry() {
+      if (this.activeRoomId !== null) return;
+      for (const room of this.dungeon.rooms) {
+        if (this.clearedRooms.has(room.roomId)) continue;
+        if (room.role !== "combat" && room.role !== "crystal" && room.role !== "boss") continue;
+        if (room.role === "boss" && this.bossSealed) continue;
+        if (this.px >= room.x + 0.45 && this.px <= room.x + room.w - 0.45 &&
+            this.py >= room.y + 0.45 && this.py <= room.y + room.h - 0.45) {
+          this.runStarted = true;
+          this.activeRoomId = room.roomId;
+          for (const [dx, dy] of room.doorways) this.lockedDoors.add(this._doorKey(dx, dy));
+          this._recomputeDistanceField(true);
+          if (room.role === "boss") {
+            this._setBanner("首领现身：晶核守卫！击败它开启星晶出口！", 3.5);
+            this.waveQueue.enqueue({ roomId: room.roomId, kind: "boss", x: room.cx + 0.5, y: room.cy + 0.5 });
+            const [sx, sy] = this._pickSpawnPosition(room);
+            this.waveQueue.enqueue({ roomId: room.roomId, kind: "melee", x: sx, y: sy });
+            this.scheduler.schedule(this.elapsedTime + 0.15, "spawn_wave", { count: 2 });
+          } else {
+            const total = this.playRng.randint(this.cfg.roomMonstersMin, this.cfg.roomMonstersMax);
+            const wave1 = Math.floor((total + 1) / 2);
+            const wave2 = total - wave1;
+            for (let i = 0; i < total; i++) {
+              const kind = i % 2 === 1 ? "ranged" : "melee";
+              const [sx, sy] = this._pickSpawnPosition(room);
+              this.waveQueue.enqueue({ roomId: room.roomId, kind, x: sx, y: sy });
+            }
+            this.scheduler.schedule(this.elapsedTime + 0.10, "spawn_wave", { count: wave1 });
+            if (wave2 > 0) this.scheduler.schedule(this.elapsedTime + 2.20, "spawn_wave", { count: wave2 });
+            this._setBanner(`进入${room.role === "crystal" ? "星晶守卫房" : "战斗房"}！门已封锁，消灭全部怪物后解锁！`, 2.5);
+          }
+          break;
+        }
+      }
+    }
+    _spawnMonster(roomId, kind, x, y) {
+      const mid = this._nextEntityId++;
+      let m;
+      if (kind === "boss") {
+        m = { entityId: mid, kind: "boss", roomId, x, y, radius: BOSS_RADIUS, hp: this.cfg.bossHp, maxHp: this.cfg.bossHp, speed: this.cfg.bossSpeed, damage: this.cfg.bossMeleeDmg, meleeCdTimer: 0, hitFlash: 0, phase2Triggered: false, alive: true };
+        this.scheduler.schedule(this.elapsedTime + 1.0, "boss_attack", { monsterId: mid });
+      } else if (kind === "ranged") {
+        m = { entityId: mid, kind: "ranged", roomId, x, y, radius: RANGED_RADIUS, hp: this.cfg.rangedHp, maxHp: this.cfg.rangedHp, speed: this.cfg.rangedSpeed, damage: this.cfg.rangedDmg, meleeCdTimer: 0, hitFlash: 0, phase2Triggered: false, alive: true };
+        this.scheduler.schedule(this.elapsedTime + this.cfg.rangedFireCd * 0.65, "ranged_attack", { monsterId: mid });
+      } else {
+        m = { entityId: mid, kind: "melee", roomId, x, y, radius: MELEE_RADIUS, hp: this.cfg.meleeHp, maxHp: this.cfg.meleeHp, speed: this.cfg.meleeSpeed, damage: this.cfg.meleeDmg, meleeCdTimer: 0, hitFlash: 0, phase2Triggered: false, alive: true };
+      }
+      this.monsters.push(m);
+      return m;
+    }
+    _findMonster(id) {
+      for (const m of this.monsters) if (m.entityId === id && m.alive) return m;
+      return null;
+    }
+    _spawnProj(fromPlayer, x, y, ux, uy, speed, damage, ttl = 1.6) {
+      this.projectiles.push({ projId: this._nextProjId++, fromPlayer, x, y, vx: ux * speed, vy: uy * speed, radius: BULLET_RADIUS, damage, ttl, alive: true });
+    }
+    _processEvents() {
+      const events = this.scheduler.popReady(this.elapsedTime);
+      for (const ev of events) {
+        if (ev.kind === "spawn_wave") {
+          for (let i = 0; i < ev.payload.count; i++) {
+            if (this.waveQueue.isEmpty()) break;
+            const item = this.waveQueue.dequeue();
+            this._spawnMonster(item.roomId, item.kind, item.x, item.y);
+          }
+        } else if (ev.kind === "ranged_attack") {
+          const m = this._findMonster(ev.payload.monsterId);
+          if (!m) continue;
+          const dx = this.px - m.x, dy = this.py - m.y;
+          const dist = Math.sqrt(dx * dx + dy * dy);
+          if (dist > 1e-6 && dist <= 12.0) {
+            this._spawnProj(false, m.x, m.y, dx / dist, dy / dist, 6.4, this.cfg.rangedDmg, 2.0);
+          }
+          this.scheduler.schedule(this.elapsedTime + this.cfg.rangedFireCd, "ranged_attack", { monsterId: m.entityId });
+        } else if (ev.kind === "boss_attack") {
+          const m = this._findMonster(ev.payload.monsterId);
+          if (!m) continue;
+          const dx = this.px - m.x, dy = this.py - m.y;
+          const dist = Math.sqrt(dx * dx + dy * dy);
+          const ux = dist > 1e-6 ? dx / dist : 1.0, uy = dist > 1e-6 ? dy / dist : 0.0;
+          if (m.phase2Triggered) {
+            const dirs = [
+              [ux, uy],
+              [ux * SPREAD_COS - uy * SPREAD_SIN, ux * SPREAD_SIN + uy * SPREAD_COS],
+              [ux * SPREAD_COS + uy * SPREAD_SIN, -ux * SPREAD_SIN + uy * SPREAD_COS],
+            ];
+            for (const [bdx, bdy] of dirs) this._spawnProj(false, m.x, m.y, bdx, bdy, 6.8, this.cfg.bossBulletDmg, 2.2);
+            this.scheduler.schedule(this.elapsedTime + this.cfg.bossFireCd * 0.85, "boss_attack", { monsterId: m.entityId });
+          } else {
+            this._spawnProj(false, m.x, m.y, ux, uy, 6.5, this.cfg.bossBulletDmg, 2.2);
+            this.scheduler.schedule(this.elapsedTime + this.cfg.bossFireCd, "boss_attack", { monsterId: m.entityId });
+          }
+        } else if (ev.kind === "boss_phase2") {
+          const m = this._findMonster(ev.payload.monsterId);
+          if (!m) continue;
+          for (const [rdx, rdy] of RADIAL_8) this._spawnProj(false, m.x, m.y, rdx, rdy, 5.8, this.cfg.bossBulletDmg, 2.0);
+          const room = this.dungeon.rooms[m.roomId];
+          for (let i = 0; i < 2; i++) {
+            const [sx, sy] = this._pickSpawnPosition(room);
+            this.waveQueue.enqueue({ roomId: room.roomId, kind: "melee", x: sx, y: sy });
+          }
+          this.scheduler.schedule(this.elapsedTime + 0.25, "spawn_wave", { count: 2 });
+          this._setBanner("晶核守卫进入狂暴二阶段！小心环形弹幕与援兵！", 3.0);
+        }
+      }
+    }
+    _damagePlayer(amount, sourceLabel) {
+      if (this.invulnTimer > 0.0 || this.dashTimer > 0.0 || this.status !== "playing") return;
+      this.hp = Math.max(0, this.hp - amount);
+      this.hitsTaken++;
+      this.invulnTimer = 0.55;
+      this.playerHitFlash = 0.25;
+      this._addText(this.px, this.py - 0.45, `-${amount}`, "#ef4444");
+      this._addBurst(this.px, this.py, "#f43f5e", 8);
+      if (this.hp <= 0) {
+        this.status = "defeat";
+        this._setBanner(`探险失败（被${sourceLabel}击败），点击重开再次挑战。`, 5.0);
+      }
+    }
+    _monsterFlowDir(m) {
+      const tx = Math.floor(m.x), ty = Math.floor(m.y);
+      const w = this.dungeon.width, h = this.dungeon.height;
+      const curD = (tx >= 0 && tx < w && ty >= 0 && ty < h) ? this.distanceField[ty][tx] : -1;
+      const dx = this.px - m.x, dy = this.py - m.y;
+      const dist = Math.sqrt(dx * dx + dy * dy);
+      if (dist <= 1.6 || curD <= 1) return dist > 1e-6 ? [dx / dist, dy / dist] : [0.0, 0.0];
+      let bestD = curD >= 0 ? curD : 1e9, bestNx = tx, bestNy = ty;
+      for (let i = 0; i < 4; i++) {
+        const nx = tx + DIRS_4[i][0], ny = ty + DIRS_4[i][1];
+        if (nx >= 0 && nx < w && ny >= 0 && ny < h) {
+          const nd = this.distanceField[ny][nx];
+          if (nd >= 0 && nd < bestD) { bestD = nd; bestNx = nx; bestNy = ny; }
+        }
+      }
+      if (bestNx !== tx || bestNy !== ty) {
+        const gx = bestNx + 0.5 - m.x, gy = bestNy + 0.5 - m.y;
+        const gd = Math.sqrt(gx * gx + gy * gy);
+        if (gd > 1e-6) return [gx / gd, gy / gd];
+      }
+      return dist > 1e-6 ? [dx / dist, dy / dist] : [0.0, 0.0];
+    }
+    _checkRoomClear() {
+      if (this.activeRoomId === null || !this.waveQueue.isEmpty()) return;
+      for (const m of this.monsters) if (m.alive && m.roomId === this.activeRoomId) return;
+      const room = this.dungeon.rooms[this.activeRoomId];
+      this.clearedRooms.add(room.roomId);
+      for (const [dx, dy] of room.doorways) this.lockedDoors.delete(this._doorKey(dx, dy));
+      this.activeRoomId = null;
+      this._recomputeDistanceField(true);
+
+      if (room.role === "crystal") {
+        const cIdx = this.dungeon.crystalRoomIds.indexOf(room.roomId);
+        const [cx, cy] = this.dungeon.crystalPositions[cIdx];
+        this.pickups.push({ pickupId: this._nextPickupId++, kind: "crystal", x: cx + 0.5, y: cy + 0.5, value: cIdx, collected: false });
+        this._setBanner(`星晶房已清理！拾取第 ${cIdx + 1} 颗星晶！`, 3.0);
+      } else if (room.role === "boss") {
+        const [ex, ey] = this.dungeon.exitPos;
+        this.pickups.push({ pickupId: this._nextPickupId++, kind: "exit", x: ex + 0.5, y: ey + 0.5, value: 0, collected: false });
+        this._setBanner("晶核守卫已倒下！星晶传送门开启，触碰即可通关！", 4.0);
+        return;
+      }
+
+      if (this.healDropsSpawned < this.cfg.maxHealDrops) {
+        this.healDropsSpawned++;
+        const hx = Math.min(room.x + room.w - 0.6, room.cx + 1.1);
+        this.pickups.push({ pickupId: this._nextPickupId++, kind: "heal", x: hx, y: room.cy + 0.5, value: this.cfg.healAmount, collected: false });
+      }
+      const pool = UPGRADE_POOL.slice();
+      this.playRng.shuffleInPlace(pool);
+      this.pendingUpgrades = [pool[0], pool[1]];
+      this.status = "upgrade";
+    }
+    step(inp) {
+      if (this.status === "upgrade") {
+        if (inp.chooseUpgrade === 1 || inp.chooseUpgrade === 2) this.chooseUpgrade(inp.chooseUpgrade);
+        return;
+      }
+      if (this.status !== "playing") return;
+      this.tick++;
+      const mx = inp.moveX || 0.0, my = inp.moveY || 0.0;
+      if (!this.runStarted && (mx !== 0.0 || my !== 0.0 || inp.attack || inp.dash)) {
+        this.runStarted = true;
+      }
+      if (this.runStarted) {
+        this.activeTicks++;
+        this.elapsedTime = this.activeTicks * DT;
+      }
+
+      this.atkTimer = Math.max(0.0, this.atkTimer - DT);
+      this.dashCdTimer = Math.max(0.0, this.dashCdTimer - DT);
+      this.dashTimer = Math.max(0.0, this.dashTimer - DT);
+      this.invulnTimer = Math.max(0.0, this.invulnTimer - DT);
+      this.trapCdTimer = Math.max(0.0, this.trapCdTimer - DT);
+      this.playerHitFlash = Math.max(0.0, this.playerHitFlash - DT);
+      if (this.bannerTimer > 0.0) this.bannerTimer = Math.max(0.0, this.bannerTimer - DT);
+
+      if (inp.hasAim) {
+        const adx = inp.aimX - this.px, ady = inp.aimY - this.py;
+        const ad = Math.sqrt(adx * adx + ady * ady);
+        if (ad > 1e-6) { this.facingX = adx / ad; this.facingY = ady / ad; }
+      } else if (mx !== 0.0 || my !== 0.0) {
+        const md = Math.sqrt(mx * mx + my * my);
+        this.facingX = mx / md; this.facingY = my / md;
+      }
+
+      if (inp.dash && this.dashCdTimer <= 0.0 && this.dashTimer <= 0.0) {
+        if (mx !== 0.0 || my !== 0.0) {
+          const md = Math.sqrt(mx * mx + my * my);
+          this.dashDx = mx / md; this.dashDy = my / md;
+        } else {
+          this.dashDx = this.facingX; this.dashDy = this.facingY;
+        }
+        this.dashTimer = this.cfg.dashDuration;
+        this.dashCdTimer = this.cfg.dashCd;
+        this.invulnTimer = Math.max(this.invulnTimer, this.cfg.dashInvuln);
+        this._addBurst(this.px, this.py, "#facc15", 6);
+      }
+
+      const curTile = this.dungeon.grid[Math.floor(this.py)][Math.floor(this.px)];
+      const terrainMult = curTile === TILE_MUD ? MUD_SPEED_MULTIPLIER : 1.0;
+      let vx = 0.0, vy = 0.0;
+      if (this.dashTimer > 0.0) {
+        const spd = this.speed * this.cfg.dashSpeedMult;
+        vx = this.dashDx * spd * DT; vy = this.dashDy * spd * DT;
+      } else if (mx !== 0.0 || my !== 0.0) {
+        const md = Math.sqrt(mx * mx + my * my);
+        const spd = this.speed * terrainMult;
+        vx = (mx / md) * spd * DT; vy = (my / md) * spd * DT;
+      }
+      if (vx !== 0.0 || vy !== 0.0) {
+        [this.px, this.py] = this._moveWithSlide(this.px, this.py, vx, vy, PLAYER_RADIUS);
+        this._updateFogOfWar();
+      }
+
+      const ptx = Math.floor(this.px), pty = Math.floor(this.py);
+      if (this.dungeon.grid[pty][ptx] === TILE_TRAP && this.trapCdTimer <= 0.0 && this.dashTimer <= 0.0) {
+        this.trapCdTimer = this.cfg.trapCooldown;
+        this._damagePlayer(this.cfg.trapDamage, "荆棘陷阱");
+        if (this.status !== "playing") return;
+      }
+
+      if (inp.attack && this.atkTimer <= 0.0) {
+        this.atkTimer = this.atkCd;
+        this._spawnProj(true, this.px + this.facingX * 0.35, this.py + this.facingY * 0.35, this.facingX, this.facingY, 12.0, this.atk, 1.1);
+      }
+
+      this._checkRoomEntry();
+      this._recomputeDistanceField(false);
+      this._processEvents();
+
+      for (const m of this.monsters) {
+        if (!m.alive) continue;
+        m.hitFlash = Math.max(0.0, m.hitFlash - DT);
+        m.meleeCdTimer = Math.max(0.0, m.meleeCdTimer - DT);
+        const dx = this.px - m.x, dy = this.py - m.y;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        const [fx, fy] = this._monsterFlowDir(m);
+        let mvx = 0.0, mvy = 0.0;
+        if (m.kind === "ranged") {
+          if (dist < 2.4 && dist > 1e-6) { mvx = (-dx / dist) * m.speed * 0.75 * DT; mvy = (-dy / dist) * m.speed * 0.75 * DT; }
+          else if (dist > 5.0) { mvx = fx * m.speed * DT; mvy = fy * m.speed * DT; }
+        } else {
+          mvx = fx * m.speed * DT; mvy = fy * m.speed * DT;
+        }
+        if (mvx !== 0.0 || mvy !== 0.0) [m.x, m.y] = this._moveWithSlide(m.x, m.y, mvx, mvy, m.radius);
+      }
+
+      this.monsterHash.clear();
+      for (let i = 0; i < this.monsters.length; i++) if (this.monsters[i].alive) this.monsterHash.insert(i, this.monsters[i].x, this.monsters[i].y, this.monsters[i].radius);
+      this.pickupHash.clear();
+      for (let i = 0; i < this.pickups.length; i++) if (!this.pickups[i].collected) this.pickupHash.insert(i, this.pickups[i].x, this.pickups[i].y, PICKUP_RADIUS);
+
+      for (const mIdx of this.monsterHash.query(this.px, this.py, PLAYER_RADIUS + BOSS_RADIUS + 0.1)) {
+        const m = this.monsters[mIdx];
+        if (!m.alive || m.meleeCdTimer > 0.0) continue;
+        const dx = this.px - m.x, dy = this.py - m.y, rr = PLAYER_RADIUS + m.radius + 0.06;
+        if (dx * dx + dy * dy <= rr * rr) {
+          m.meleeCdTimer = 0.85;
+          const label = m.kind === "boss" ? "晶核守卫" : (m.kind === "melee" ? "幽影潜行者" : "晶刺射手");
+          this._damagePlayer(m.damage, label);
+          if (this.status !== "playing") return;
+        }
+      }
+
+      for (const p of this.projectiles) {
+        if (!p.alive) continue;
+        p.ttl -= DT;
+        if (p.ttl <= 0.0) { p.alive = false; continue; }
+        p.x += p.vx * DT; p.y += p.vy * DT;
+        if (this._circleCollidesWall(p.x, p.y, p.radius * 0.7)) { p.alive = false; continue; }
+        if (p.fromPlayer) {
+          for (const mIdx of this.monsterHash.query(p.x, p.y, p.radius + BOSS_RADIUS)) {
+            const m = this.monsters[mIdx];
+            if (!m.alive) continue;
+            const dx = p.x - m.x, dy = p.y - m.y, rr = p.radius + m.radius;
+            if (dx * dx + dy * dy <= rr * rr) {
+              p.alive = false;
+              m.hp -= p.damage;
+              m.hitFlash = 0.16;
+              this.damageDealt += p.damage;
+              this._addText(m.x, m.y - 0.35, `-${p.damage}`, "#facc15");
+              this._addBurst(m.x, m.y, "#38bdf8", 5);
+              if (m.kind === "boss" && !m.phase2Triggered && m.hp > 0 && m.hp <= Math.floor(m.maxHp / 2)) {
+                m.phase2Triggered = true;
+                this.scheduler.schedule(this.elapsedTime + 0.05, "boss_phase2", { monsterId: m.entityId });
+              }
+              if (m.hp <= 0) {
+                m.alive = false;
+                this.kills++;
+                this._addBurst(m.x, m.y, "#f97316", 10);
+              }
+              break;
+            }
+          }
+        } else {
+          const dx = p.x - this.px, dy = p.y - this.py, rr = p.radius + PLAYER_RADIUS;
+          if (dx * dx + dy * dy <= rr * rr) {
+            p.alive = false;
+            this._damagePlayer(p.damage, "敌方弹幕");
+            if (this.status !== "playing") return;
+          }
+        }
+      }
+
+      for (const pkIdx of this.pickupHash.query(this.px, this.py, PLAYER_RADIUS + PICKUP_RADIUS)) {
+        const pk = this.pickups[pkIdx];
+        if (pk.collected) continue;
+        const dx = this.px - pk.x, dy = this.py - pk.y, rr = PLAYER_RADIUS + PICKUP_RADIUS;
+        if (dx * dx + dy * dy <= rr * rr) {
+          pk.collected = true;
+          if (pk.kind === "crystal") {
+            this.collectedCrystalMask |= (1 << pk.value);
+            this.crystalsCollected++;
+            this._addText(this.px, this.py - 0.5, `星晶 ${this.crystalsCollected}/3`, "#22d3ee");
+            this._addBurst(pk.x, pk.y, "#22d3ee", 12);
+            if (this.crystalsCollected >= 3) {
+              this._applyBossSeal(false);
+              this._recomputeDistanceField(true);
+              this._setBanner("3 颗星晶集齐！首领房封印已解除，前往挑战晶核守卫！", 4.0);
+            }
+          } else if (pk.kind === "heal") {
+            const before = this.hp;
+            this.hp = Math.min(this.maxHp, this.hp + pk.value);
+            this._addText(this.px, this.py - 0.5, `+${this.hp - before} HP`, "#4ade80");
+          } else if (pk.kind === "exit") {
+            this.status = "victory";
+            this._setBanner("恭喜通关《星晶地窟》！", 6.0);
+            return;
+          }
+        }
+      }
+
+      this.projectiles = this.projectiles.filter((p) => p.alive);
+      this.monsters = this.monsters.filter((m) => m.alive);
+      for (const ft of this.floatingTexts) { ft.ttl -= DT; ft.y -= 0.7 * DT; }
+      this.floatingTexts = this.floatingTexts.filter((ft) => ft.ttl > 0.0);
+      for (const pt of this.particles) { pt.ttl -= DT; pt.x += pt.vx * DT; pt.y += pt.vy * DT; }
+      this.particles = this.particles.filter((pt) => pt.ttl > 0.0);
+
+      this._checkRoomClear();
+    }
+    getRating() {
+      return evaluateStarRating(this.elapsedTime, this.baselineTime, this.hp, this.maxHp, this.hitsTaken);
+    }
+    getStateDigest() {
+      return {
+        tick: this.tick,
+        px: Number(this.px.toFixed(6)),
+        py: Number(this.py.toFixed(6)),
+        hp: this.hp,
+        max_hp: this.maxHp,
+        atk: this.atk,
+        crystals: this.crystalsCollected,
+        kills: this.kills,
+        hits_taken: this.hitsTaken,
+        alive_monsters: this.monsters.length,
+        status: this.status,
+        df_recomputes: this.distanceFieldRecomputes,
+      };
+    }
+  }
+
+  const PrismCryptCore = {
+    TILE_WALL, TILE_FLOOR, TILE_CORRIDOR, TILE_MUD, TILE_TRAP, TILE_COST,
+    DEFAULT_SEED, DEFAULT_DIFFICULTY, DIFFICULTIES, DT,
+    Mulberry32, ArrayStack, CircularQueue, MinHeap, UnionFind, quicksort,
+    HashTable, SpatialHashGrid, naiveFindCollidingPairs, EventScheduler,
+    validateGenerationParams, generateDungeon, traverseBsp,
+    bfsShortestPath, dijkstraShortestPath, computeDistanceField, solveCrystalCollectionBfs,
+    evaluateStarRating, GameEngine,
+  };
+
+  if (typeof module !== "undefined" && module.exports) module.exports = PrismCryptCore;
+  else root.PrismCryptCore = PrismCryptCore;
+})(typeof window !== "undefined" ? window : globalThis);
+</script>
+
+<!-- ==================== 交互与渲染前端控制层 ==================== -->
+<script>
+(function () {
+  "use strict";
+  const Core = window.PrismCryptCore;
+
+  // 页签切换
+  let activeTab = "play";
+  document.querySelectorAll(".tab-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const prevTab = activeTab;
+      document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+      document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
+      btn.classList.add("active");
+      btn.blur();
+      activeTab = btn.dataset.tab;
+      document.getElementById("tab-" + activeTab).classList.add("active");
+      if (prevTab === "play" && activeTab !== "play" && typeof clearInputState === "function") {
+        clearInputState();
+      }
+      if (activeTab === "play" && typeof focusPlayCanvas === "function") {
+        focusPlayCanvas();
+      }
+      if (activeTab === "lab" && !labDungeon) runLabGenerate(false);
+      if (activeTab === "pathfind" && !pfDoneOnce) runPathfindSingle();
+    });
+  });
+
+  function showError(id, msg) {
+    const el = document.getElementById(id);
+    if (!msg) { el.classList.remove("show"); el.textContent = ""; }
+    else { el.textContent = "【参数错误】" + msg; el.classList.add("show"); }
+  }
+
+  /* ==================== 1. 探险挑战控制与渲染 ==================== */
+  let engine = new Core.GameEngine(Core.DEFAULT_SEED, Core.DEFAULT_DIFFICULTY);
+  const playCanvas = document.getElementById("playCanvas");
+  const playCtx = playCanvas.getContext("2d");
+  const mmCanvas = document.getElementById("minimapCanvas");
+  const mmCtx = mmCanvas.getContext("2d");
+  const playModal = document.getElementById("playModal");
+  const playModalContent = document.getElementById("playModalContent");
+  const playSeedInput = document.getElementById("playSeed");
+  const playDiffSelect = document.getElementById("playDiff");
+  const playHoverTip = document.getElementById("playHoverTip");
+
+  const keysDown = new Set();
+  let dashQueued = false;
+  let mouseDown = false;
+  let rawMouseDown = false;
+  let mouseCanvasX = playCanvas.width / 2;
+  let mouseCanvasY = playCanvas.height / 2;
+  let lastModalSignature = "";
+  let pausedBySeedEdit = false;
+
+  // 强化防误触状态：弹出后 0.8s 锁定 + 必须等待鼠标松开后再下一次完整点击
+  let upgradeUnlockAt = 0;
+  let upgradeRequireMouseRelease = false;
+  let upgradeArmedOption = 0;
+
+  function clearInputState() {
+    keysDown.clear();
+    dashQueued = false;
+    mouseDown = false;
+    rawMouseDown = false;
+    if (upgradeRequireMouseRelease) {
+      upgradeRequireMouseRelease = false;
+      upgradeArmedOption = 0;
+    }
+  }
+
+  function handleWindowDeactivate() {
+    clearInputState();
+    if (activeTab === "play" && engine.status === "playing") {
+      pausedBySeedEdit = false;
+      engine.togglePause();
+      lastModalSignature = "";
+      updateModal();
+    }
+  }
+
+  function focusPlayCanvas() {
+    if (document.activeElement && document.activeElement !== playCanvas && typeof document.activeElement.blur === "function") {
+      document.activeElement.blur();
+    }
+    playCanvas.focus({ preventScroll: true });
+  }
+
+  function resetUpgradeGuard(isOpening) {
+    if (isOpening) {
+      upgradeUnlockAt = performance.now() + 800;
+      upgradeRequireMouseRelease = rawMouseDown;
+      upgradeArmedOption = 0;
+      mouseDown = false;
+    } else {
+      upgradeUnlockAt = 0;
+      upgradeRequireMouseRelease = false;
+      upgradeArmedOption = 0;
+    }
+  }
+
+  function isUpgradeInteractive() {
+    return engine.status === "upgrade" && performance.now() >= upgradeUnlockAt && !upgradeRequireMouseRelease;
+  }
+
+  function startPlayGame(overrideSeed = null) {
+    try {
+      const seedStr = overrideSeed !== null ? String(overrideSeed) : playSeedInput.value;
+      const diff = playDiffSelect.value;
+      const [validSeed] = Core.validateGenerationParams(seedStr, 45, 33, 5, 0.20);
+      engine = new Core.GameEngine(validSeed, diff);
+      playSeedInput.value = String(validSeed);
+      pausedBySeedEdit = false;
+      keysDown.clear();
+      mouseDown = false;
+      dashQueued = false;
+      resetUpgradeGuard(false);
+      showError("playError", "");
+      lastModalSignature = "";
+      updateModal();
+      focusPlayCanvas();
+    } catch (err) {
+      showError("playError", err.message);
+    }
+  }
+
+  function restartCurrentSeed() {
+    // 结算/重开始终使用本局真实种子，绝不因输入框残留内容报错
+    startPlayGame(engine.dungeon.seed);
+  }
+
+  // 仅当玩家主动点击种子框时才允许编辑，编辑期间游戏自动暂停；回车或点开始才应用
+  playSeedInput.addEventListener("focus", () => {
+    keysDown.clear();
+    mouseDown = false;
+    if (activeTab === "play" && engine.status === "playing") {
+      pausedBySeedEdit = true;
+      engine.togglePause();
+      lastModalSignature = "";
+      updateModal();
+    }
+  });
+  playSeedInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      e.stopPropagation();
+      // 仅在校验成功启动新局后才清除 pausedBySeedEdit，若非法报错则保留以便 Esc 恢复游戏
+      startPlayGame();
+    } else if (e.key === "Escape") {
+      e.preventDefault();
+      e.stopPropagation();
+      playSeedInput.value = String(engine.dungeon.seed);
+      showError("playError", "");
+      if (pausedBySeedEdit && engine.status === "paused") {
+        pausedBySeedEdit = false;
+        engine.togglePause();
+      }
+      lastModalSignature = "";
+      updateModal();
+      focusPlayCanvas();
+    }
+  });
+  playSeedInput.addEventListener("blur", () => {
+    if (pausedBySeedEdit) {
+      setTimeout(() => {
+        const ae = document.activeElement;
+        const errShowing = document.getElementById("playError").classList.contains("show");
+        if (ae !== document.getElementById("btnPlayStart") && !errShowing && pausedBySeedEdit) {
+          pausedBySeedEdit = false;
+          playSeedInput.value = String(engine.dungeon.seed);
+          showError("playError", "");
+          if (engine.status === "paused") {
+            engine.togglePause();
+            lastModalSignature = "";
+            updateModal();
+          }
+        }
+      }, 60);
+    }
+  });
+
+  document.getElementById("btnPlayStart").addEventListener("click", () => {
+    startPlayGame();
+  });
+  playDiffSelect.addEventListener("change", () => {
+    pausedBySeedEdit = false;
+    startPlayGame(engine.dungeon.seed);
+  });
+  document.getElementById("btnPlayRandom").addEventListener("click", () => {
+    const rnd = Math.floor(Math.random() * 899999) + 100000;
+    playSeedInput.value = String(rnd);
+    pausedBySeedEdit = false;
+    startPlayGame(rnd);
+  });
+  function resumeFromPauseCleanly() {
+    pausedBySeedEdit = false;
+    playSeedInput.value = String(engine.dungeon.seed);
+    showError("playError", "");
+    clearInputState();
+    if (engine.status === "paused") engine.togglePause();
+    lastModalSignature = "";
+    updateModal();
+    focusPlayCanvas();
+  }
+
+  document.getElementById("btnPlayPause").addEventListener("click", (e) => {
+    e.currentTarget.blur();
+    if (engine.status === "paused") {
+      resumeFromPauseCleanly();
+    } else {
+      pausedBySeedEdit = false;
+      clearInputState();
+      engine.togglePause();
+      updateModal();
+      focusPlayCanvas();
+    }
+  });
+  document.getElementById("chkHint").addEventListener("change", (e) => { e.currentTarget.blur(); focusPlayCanvas(); });
+  document.getElementById("chkHeatmap").addEventListener("change", (e) => { e.currentTarget.blur(); focusPlayCanvas(); });
+
+  // 禁用游戏画布及探险模式区域的浏览器右键菜单（保留种子框内右键编辑能力）
+  const playTabEl = document.getElementById("tab-play");
+  playTabEl.addEventListener("contextmenu", (e) => {
+    if (e.target !== playSeedInput) e.preventDefault();
+  });
+  playCanvas.addEventListener("contextmenu", (e) => {
+    e.preventDefault();
+  });
+
+  playCanvas.addEventListener("mousemove", (e) => {
+    const rect = playCanvas.getBoundingClientRect();
+    mouseCanvasX = (e.clientX - rect.left) * (playCanvas.width / rect.width);
+    mouseCanvasY = (e.clientY - rect.top) * (playCanvas.height / rect.height);
+  });
+  playCanvas.addEventListener("mousedown", (e) => {
+    if (e.button === 0) {
+      rawMouseDown = true;
+      focusPlayCanvas();
+      if (engine.status === "playing") mouseDown = true;
+    } else if (e.button === 2) {
+      // 右键不触发攻击、不影响左键攻击状态
+      e.preventDefault();
+    }
+  });
+  window.addEventListener("mousedown", (e) => {
+    if (e.button === 0) rawMouseDown = true;
+  });
+  window.addEventListener("mouseup", (e) => {
+    // 仅左键松开才清理左键攻击状态，右键松开绝不打断左键攻击
+    if (e.button !== 0) return;
+    rawMouseDown = false;
+    mouseDown = false;
+    if (upgradeRequireMouseRelease) {
+      upgradeRequireMouseRelease = false;
+      upgradeArmedOption = 0;
+    }
+  });
+  window.addEventListener("blur", handleWindowDeactivate);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) handleWindowDeactivate();
+  });
+
+  window.addEventListener("keydown", (e) => {
+    const ae = document.activeElement;
+    const isTextEdit = ae && ((ae.tagName === "INPUT" && (ae.type === "text" || ae.type === "number")) || ae.tagName === "SELECT");
+    if (isTextEdit) return;
+    const k = e.key.toLowerCase();
+    if ([" ", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(k)) e.preventDefault();
+    keysDown.add(k);
+    if (activeTab === "play") {
+      if (k === " " && engine.status === "playing") dashQueued = true;
+      if (k === "p" || k === "escape") {
+        if (engine.status === "paused") {
+          resumeFromPauseCleanly();
+        } else if (engine.status === "playing") {
+          pausedBySeedEdit = false;
+          clearInputState();
+          engine.togglePause();
+          updateModal();
+          focusPlayCanvas();
+        }
+      } else if (k === "h") {
+        const c = document.getElementById("chkHint");
+        c.checked = !c.checked;
+      } else if ((k === "1" || k === "2" || k === "3") && engine.status === "upgrade") {
+        const optIdx = Number(k);
+        if (isUpgradeInteractive() && optIdx <= engine.pendingUpgrades.length) {
+          engine.chooseUpgrade(optIdx);
+          resetUpgradeGuard(false);
+          updateModal();
+          focusPlayCanvas();
+        }
+      }
+    }
+  });
+  window.addEventListener("keyup", (e) => { keysDown.delete(e.key.toLowerCase()); });
+
+  function tryPickUpgradeByClick(idx) {
+    if (!isUpgradeInteractive()) return;
+    if (upgradeArmedOption !== idx) return;
+    upgradeArmedOption = 0;
+    engine.chooseUpgrade(idx);
+    resetUpgradeGuard(false);
+    updateModal();
+    focusPlayCanvas();
+  }
+
+  function refreshUpgradeLockoutUI() {
+    if (engine.status !== "upgrade") return;
+    const hintEl = document.getElementById("mUpgLockHint");
+    const btns = [document.getElementById("mUpg1"), document.getElementById("mUpg2")];
+    const remMs = Math.max(0, upgradeUnlockAt - performance.now());
+    const locked = remMs > 0 || upgradeRequireMouseRelease;
+    for (const b of btns) {
+      if (!b) continue;
+      b.classList.toggle("is-locked", locked);
+      b.setAttribute("aria-disabled", locked ? "true" : "false");
+    }
+    if (hintEl) {
+      if (remMs > 0) {
+        hintEl.textContent = `防误触锁定中（${(remMs / 1000).toFixed(1)}s）… 请勿误点`;
+        hintEl.style.color = "#facc15";
+      } else if (upgradeRequireMouseRelease) {
+        hintEl.textContent = "检测到鼠标仍在按住攻击：请先松开鼠标按键，再点击或按 [1]/[2] 选择";
+        hintEl.style.color = "#fb923c";
+      } else {
+        hintEl.textContent = "已解锁：请点击卡片或按键盘 [1] / [2] 选择一项强化";
+        hintEl.style.color = "#4ade80";
+      }
+    }
+  }
+
+  function updateModal() {
+    const sig = engine.status + ":" + (pausedBySeedEdit ? "seed" : "std") + ":" + engine.pendingUpgrades.map((u) => u.id).join(",");
+    if (sig === lastModalSignature) return;
+    const prevWasUpgrade = lastModalSignature.startsWith("upgrade:");
+    lastModalSignature = sig;
+    playModal.classList.remove("upgrade-dock");
+
+    if (engine.status === "playing") {
+      playModal.classList.remove("show");
+      resetUpgradeGuard(false);
+      return;
+    }
+    playModal.classList.add("show");
+    if (engine.status === "paused") {
+      const pauseTitle = pausedBySeedEdit ? "编辑种子中（已自动暂停）" : "已暂停";
+      const pauseTip = pausedBySeedEdit
+        ? "在上方种子框输入新种子后按 <b>回车</b> 或点击 <b>开始/重开</b> 应用，按 Esc 取消。"
+        : `当前种子 <b>${engine.dungeon.seed}</b>（${engine.cfg.label}难度）<br/>已收集星晶 ${engine.crystalsCollected}/3 · 用时 ${engine.elapsedTime.toFixed(1)}s`;
+      playModalContent.innerHTML = `
+        <h2>${pauseTitle}</h2>
+        <p>${pauseTip}</p>
+        <button class="btn" id="mResume">继续探险 (P)</button>
+        <button class="btn btn-secondary" id="mRestart" style="margin-left:8px;">重新开始</button>`;
+      document.getElementById("mResume").onclick = resumeFromPauseCleanly;
+      document.getElementById("mRestart").onclick = restartCurrentSeed;
+    } else if (engine.status === "upgrade") {
+      if (!prevWasUpgrade) resetUpgradeGuard(true);
+      playModal.classList.add("upgrade-dock");
+      const [u1, u2] = engine.pendingUpgrades;
+      playModalContent.innerHTML = `
+        <h2 style="font-size:17px;margin-bottom:4px;">房间已清理！选择一项星晶强化</h2>
+        <p style="font-size:12px;margin-bottom:4px;">成长强化不回复生命，请珍惜有限回血道具（选项位于底部，避开中心准星）。</p>
+        <div id="mUpgLockHint" class="upg-lock-hint">防误触锁定中（0.8s）…</div>
+        <div class="upgrade-cards">
+          <button class="upg-btn is-locked" id="mUpg1" aria-disabled="true"><div class="u-key">键盘 [1]</div><div class="u-name">${u1.name}</div><div class="u-desc">${u1.desc}</div></button>
+          <button class="upg-btn is-locked" id="mUpg2" aria-disabled="true"><div class="u-key">键盘 [2]</div><div class="u-name">${u2.name}</div><div class="u-desc">${u2.desc}</div></button>
+        </div>`;
+      [1, 2].forEach((idx) => {
+        const btn = document.getElementById("mUpg" + idx);
+        btn.addEventListener("mousedown", (ev) => {
+          ev.stopPropagation();
+          if (isUpgradeInteractive()) upgradeArmedOption = idx;
+          else upgradeArmedOption = 0;
+        });
+        btn.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          tryPickUpgradeByClick(idx);
+        });
+      });
+      refreshUpgradeLockoutUI();
+    } else if (engine.status === "victory") {
+      // 结算界面始终同步保持本局真实种子，清除任何误报
+      playSeedInput.value = String(engine.dungeon.seed);
+      showError("playError", "");
+      const rt = engine.getRating();
+      const starsStr = "★".repeat(rt.stars) + "☆".repeat(3 - rt.stars);
+      playModalContent.innerHTML = `
+        <h2 style="color:#facc15">通关成功！${starsStr}</h2>
+        <p><b>${rt.grade}</b>（种子 <b>${engine.dungeon.seed}</b>）<br/>
+        实际耗时：<b>${rt.elapsedTime}s</b> / 基准 ${rt.baselineTime}s（比值 ${rt.timeRatio}）<br/>
+        剩余生命：<b>${engine.hp}/${engine.maxHp}</b>（${(rt.hpRatio * 100).toFixed(0)}%） · 受伤次数：<b>${engine.hitsTaken}</b><br/>
+        <span style="font-size:12px;color:#94a3b8">计时自首次移动/攻击起算；基准依据：状态图 BFS 理论最短收集路线（不计怪物与战斗，${engine.collectionRoute.steps} 步）+ 基准战斗时长</span></p>
+        <button class="btn" id="mPlayAgain">同种子再玩一次</button>`;
+      document.getElementById("mPlayAgain").onclick = restartCurrentSeed;
+    } else if (engine.status === "defeat") {
+      playSeedInput.value = String(engine.dungeon.seed);
+      showError("playError", "");
+      playModalContent.innerHTML = `
+        <h2 style="color:#f43f5e">探险失败</h2>
+        <p>生命归零！（本局种子 <b>${engine.dungeon.seed}</b>）<br/>已收星晶 ${engine.crystalsCollected}/3 · 击杀 ${engine.kills} · 受伤 ${engine.hitsTaken} 次</p>
+        <button class="btn" id="mRetry">同种子重试</button>`;
+      document.getElementById("mRetry").onclick = restartCurrentSeed;
+    }
+  }
+  focusPlayCanvas();
+
+  function renderPlay() {
+    const ctx = playCtx;
+    const W = playCanvas.width, H = playCanvas.height;
+    ctx.fillStyle = "#040812";
+    ctx.fillRect(0, 0, W, H);
+
+    const tilePx = 42;
+    const camX = engine.px - W / (2 * tilePx);
+    const camY = engine.py - H / (2 * tilePx);
+    const minTx = Math.max(0, Math.floor(camX) - 1);
+    const maxTx = Math.min(engine.dungeon.width - 1, Math.ceil(camX + W / tilePx) + 1);
+    const minTy = Math.max(0, Math.floor(camY) - 1);
+    const maxTy = Math.min(engine.dungeon.height - 1, Math.ceil(camY + H / tilePx) + 1);
+    const visR2 = 6.8 * 6.8;
+    const showHeatmap = document.getElementById("chkHeatmap").checked;
+    const showHint = document.getElementById("chkHint").checked;
+
+    const animT = engine.tick * Core.DT;
+    for (let ty = minTy; ty <= maxTy; ty++) {
+      for (let tx = minTx; tx <= maxTx; tx++) {
+        if (!engine.explored[ty][tx]) continue;
+        const sx = (tx - camX) * tilePx;
+        const sy = (ty - camY) * tilePx;
+        const t = engine.dungeon.grid[ty][tx];
+        const dx = tx + 0.5 - engine.px, dy = ty + 0.5 - engine.py;
+        const d2 = dx * dx + dy * dy;
+        const inSight = d2 <= visR2;
+        const locked = engine.lockedDoors.has(ty * engine.dungeon.width + tx);
+
+        if (t === Core.TILE_WALL) {
+          ctx.fillStyle = inSight ? "#334155" : "#1a2538";
+          ctx.fillRect(sx, sy, tilePx + 0.5, tilePx + 0.5);
+          if (inSight) {
+            ctx.fillStyle = "#4b5e7a";
+            ctx.fillRect(sx, sy, tilePx, 5);
+            ctx.fillStyle = "#1e293b";
+            ctx.fillRect(sx, sy + tilePx - 3, tilePx, 3);
+          }
+        } else {
+          // 适当提亮地面与走廊，区分迷雾暗区与视野亮区
+          let fill = t === Core.TILE_FLOOR ? "#1e2d44" : (t === Core.TILE_CORRIDOR ? "#243550" : (t === Core.TILE_MUD ? "#3d2c14" : "#4b162b"));
+          if (!inSight) fill = "#111a2c";
+          ctx.fillStyle = fill;
+          ctx.fillRect(sx, sy, tilePx + 0.5, tilePx + 0.5);
+          ctx.strokeStyle = inSight ? "rgba(148,163,184,0.12)" : "rgba(148,163,184,0.05)";
+          ctx.strokeRect(sx, sy, tilePx, tilePx);
+
+          if (inSight && t === Core.TILE_MUD) {
+            // 泥水坑表现：不规则暗褐泥潭 + 水波纹 + 动态气泡
+            ctx.fillStyle = "rgba(120, 72, 18, 0.72)";
+            ctx.beginPath();
+            ctx.ellipse(sx + tilePx * 0.48, sy + tilePx * 0.54, 15, 10, -0.15, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = "rgba(217, 159, 54, 0.65)";
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.arc(sx + tilePx * 0.48, sy + tilePx * 0.54, 7 + Math.sin(animT * 3 + tx + ty) * 1.5, 0, Math.PI * 1.4);
+            ctx.stroke();
+            const bubR = 2.1 + Math.sin(animT * 4.5 + tx * 2) * 0.8;
+            ctx.fillStyle = "rgba(253, 224, 71, 0.55)";
+            ctx.beginPath();
+            ctx.arc(sx + tilePx * 0.34, sy + tilePx * 0.44, bubR, 0, Math.PI * 2);
+            ctx.arc(sx + tilePx * 0.64, sy + tilePx * 0.60, Math.max(1.2, 3.0 - bubR), 0, Math.PI * 2);
+            ctx.fill();
+            ctx.lineWidth = 1;
+          } else if (inSight && t === Core.TILE_TRAP) {
+            ctx.fillStyle = "#f43f5e";
+            for (const [ox, oy] of [[0.28, 0.34], [0.72, 0.34], [0.50, 0.72]]) {
+              ctx.beginPath();
+              ctx.moveTo(sx + tilePx * ox, sy + tilePx * oy - 6);
+              ctx.lineTo(sx + tilePx * ox + 5, sy + tilePx * oy + 5);
+              ctx.lineTo(sx + tilePx * ox - 5, sy + tilePx * oy + 5);
+              ctx.closePath();
+              ctx.fill();
+              ctx.fillStyle = "#fecdd3";
+              ctx.fillRect(sx + tilePx * ox - 0.8, sy + tilePx * oy - 4, 1.6, 3);
+              ctx.fillStyle = "#f43f5e";
+            }
+          }
+          // 封锁门：独立铁栅门 / 星晶封印结界渲染，不再像地砖
+          if (locked) {
+            const isBossDoor = engine.bossSealed && engine.dungeon.rooms[engine.dungeon.bossRoomId].doorways.some(([dx0, dy0]) => dx0 === tx && dy0 === ty);
+            ctx.fillStyle = isBossDoor ? "rgba(88, 28, 135, 0.72)" : "rgba(69, 10, 10, 0.78)";
+            ctx.fillRect(sx + 2, sy + 2, tilePx - 4, tilePx - 4);
+            if (isBossDoor) {
+              // 紫色星晶封印能量光束 + 菱形封印符文
+              ctx.strokeStyle = "#d8b4fe";
+              ctx.lineWidth = 2.2;
+              for (const frac of [0.25, 0.5, 0.75]) {
+                ctx.beginPath();
+                ctx.moveTo(sx + 4, sy + tilePx * frac);
+                ctx.lineTo(sx + tilePx - 4, sy + tilePx * frac);
+                ctx.stroke();
+              }
+              ctx.fillStyle = "#e879f9";
+              ctx.beginPath();
+              ctx.moveTo(sx + tilePx / 2, sy + 8);
+              ctx.lineTo(sx + tilePx - 10, sy + tilePx / 2);
+              ctx.lineTo(sx + tilePx / 2, sy + tilePx - 8);
+              ctx.lineTo(sx + 10, sy + tilePx / 2);
+              ctx.closePath();
+              ctx.fill();
+            } else {
+              // 金属铁栅栏 + 横梁 + 红色锁头
+              ctx.fillStyle = "#cbd5e1";
+              for (const bx of [0.18, 0.39, 0.61, 0.82]) {
+                ctx.fillRect(sx + tilePx * bx - 2, sy + 2, 4, tilePx - 4);
+              }
+              ctx.fillStyle = "#ef4444";
+              ctx.fillRect(sx + 3, sy + tilePx * 0.45, tilePx - 6, 4);
+              ctx.strokeStyle = "#fca5a5";
+              ctx.lineWidth = 2;
+              ctx.strokeRect(sx + 2, sy + 2, tilePx - 4, tilePx - 4);
+            }
+            ctx.lineWidth = 1;
+          }
+          // 共享 BFS 距离场热力图覆盖
+          if (showHeatmap && inSight) {
+            const dv = engine.distanceField[ty][tx];
+            if (dv >= 0) {
+              const alpha = Math.max(0.12, 0.46 - dv * 0.022);
+              ctx.fillStyle = `rgba(251, 146, 60, ${alpha.toFixed(2)})`;
+              ctx.fillRect(sx + 1, sy + 1, tilePx - 2, tilePx - 2);
+              ctx.fillStyle = "#ffedd5";
+              ctx.font = "bold 11px Consolas";
+              ctx.textAlign = "center";
+              ctx.textBaseline = "middle";
+              ctx.fillText(String(dv), sx + tilePx / 2, sy + tilePx / 2);
+            }
+          }
+        }
+      }
+    }
+
+    // 悬停格实时地形提示
+    const htx = Math.floor(camX + mouseCanvasX / tilePx);
+    const hty = Math.floor(camY + mouseCanvasY / tilePx);
+    if (htx >= 0 && htx < engine.dungeon.width && hty >= 0 && hty < engine.dungeon.height && engine.explored[hty][htx]) {
+      const ht = engine.dungeon.grid[hty][htx];
+      const hLocked = engine.lockedDoors.has(hty * engine.dungeon.width + htx);
+      if (hLocked) {
+        const isBD = engine.bossSealed && engine.dungeon.rooms[engine.dungeon.bossRoomId].doorways.some(([dx0, dy0]) => dx0 === htx && dy0 === hty);
+        playHoverTip.textContent = isBD ? "悬停：星晶封印门（集齐 3 颗星晶后解除封印）" : "悬停：铁栅封锁门（消灭当前房间全部怪物后开启）";
+      } else if (ht === Core.TILE_MUD) {
+        playHoverTip.textContent = "悬停：泥沼泥水坑（玩家移速降至 65%，带权寻路代价 3）";
+      } else if (ht === Core.TILE_TRAP) {
+        playHoverTip.textContent = `悬停：荆棘陷阱（踩中扣 ${engine.cfg.trapDamage} HP，冷却 ${engine.cfg.trapCooldown}s 内免重复触发，寻路代价 5）`;
+      } else if (ht === Core.TILE_WALL) {
+        playHoverTip.textContent = "悬停：地牢石墙（不可通行，可遮挡弹丸）";
+      } else {
+        playHoverTip.textContent = "悬停：普通石地/走廊（正常移速，寻路代价 1）";
+      }
+    } else {
+      playHoverTip.textContent = "悬停：未探索迷雾区域";
+    }
+
+    // 道具
+    const pulse = Math.sin(animT * 5) * 2.5;
+    for (const pk of engine.pickups) {
+      if (pk.collected) continue;
+      const sx = (pk.x - camX) * tilePx, sy = (pk.y - camY) * tilePx;
+      if (pk.kind === "crystal") {
+        ctx.save();
+        ctx.shadowColor = "#22d3ee";
+        ctx.shadowBlur = 16;
+        ctx.fillStyle = "#22d3ee";
+        ctx.beginPath();
+        ctx.moveTo(sx, sy - 14 - pulse * 0.5);
+        ctx.lineTo(sx + 11, sy);
+        ctx.lineTo(sx, sy + 14 + pulse * 0.5);
+        ctx.lineTo(sx - 11, sy);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = "#ecfeff";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.restore();
+      } else if (pk.kind === "heal") {
+        ctx.fillStyle = "#22c55e";
+        ctx.beginPath();
+        ctx.arc(sx, sy, 10 + pulse * 0.3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#052e16";
+        ctx.font = "bold 14px Consolas";
+        ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        ctx.fillText("+", sx, sy + 1);
+      } else if (pk.kind === "exit") {
+        ctx.save();
+        ctx.shadowColor = "#a855f7";
+        ctx.shadowBlur = 22;
+        ctx.strokeStyle = "#facc15";
+        ctx.lineWidth = 3;
+        ctx.fillStyle = "#7e22ce";
+        ctx.beginPath();
+        ctx.arc(sx, sy, 17 + pulse * 0.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    // 怪物
+    let activeBoss = null;
+    for (const m of engine.monsters) {
+      if (!m.alive) continue;
+      if (m.kind === "boss") activeBoss = m;
+      const sx = (m.x - camX) * tilePx, sy = (m.y - camY) * tilePx;
+      const r = m.radius * tilePx;
+      ctx.save();
+      ctx.fillStyle = m.hitFlash > 0 ? "#ffffff" : (m.kind === "boss" ? "#dc2626" : (m.kind === "ranged" ? "#f97316" : "#e11d48"));
+      ctx.strokeStyle = m.kind === "boss" && m.phase2Triggered ? "#facc15" : "#fecdd3";
+      ctx.lineWidth = m.kind === "boss" ? 3 : 2;
+      ctx.beginPath();
+      if (m.kind === "ranged") {
+        ctx.moveTo(sx, sy - r);
+        ctx.lineTo(sx + r, sy + r * 0.8);
+        ctx.lineTo(sx - r, sy + r * 0.8);
+        ctx.closePath();
+      } else {
+        ctx.arc(sx, sy, r, 0, Math.PI * 2);
+      }
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+      // 怪物血条
+      const bw = Math.max(28, r * 2.1);
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(sx - bw / 2, sy - r - 10, bw, 5);
+      ctx.fillStyle = m.kind === "boss" ? "#facc15" : "#f43f5e";
+      ctx.fillRect(sx - bw / 2, sy - r - 10, bw * Math.max(0, m.hp / m.maxHp), 5);
+    }
+
+    // 子弹
+    for (const p of engine.projectiles) {
+      const sx = (p.x - camX) * tilePx, sy = (p.y - camY) * tilePx;
+      ctx.save();
+      ctx.shadowColor = p.fromPlayer ? "#38bdf8" : "#fb7185";
+      ctx.shadowBlur = 10;
+      ctx.fillStyle = p.fromPlayer ? "#7dd3fc" : "#fb7185";
+      ctx.beginPath();
+      ctx.arc(sx, sy, p.radius * tilePx, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 粒子
+    for (const pt of engine.particles) {
+      const sx = (pt.x - camX) * tilePx, sy = (pt.y - camY) * tilePx;
+      ctx.globalAlpha = Math.max(0, pt.ttl / 0.32);
+      ctx.fillStyle = pt.color;
+      ctx.fillRect(sx - 2, sy - 2, 4, 4);
+      ctx.globalAlpha = 1;
+    }
+
+    // 玩家
+    const psx = (engine.px - camX) * tilePx, psy = (engine.py - camY) * tilePx;
+    const pr = Core.PLAYER_RADIUS ? 0.30 * tilePx : 12.6;
+    ctx.save();
+    if (engine.invulnTimer > 0 && Math.floor(engine.tick / 2) % 2 === 0) ctx.globalAlpha = 0.55;
+    ctx.shadowColor = engine.dashTimer > 0 ? "#facc15" : "#38bdf8";
+    ctx.shadowBlur = 14;
+    ctx.fillStyle = engine.dashTimer > 0 ? "#fef08a" : (engine.playerHitFlash > 0 ? "#fca5a5" : "#38bdf8");
+    ctx.beginPath();
+    ctx.arc(psx, psy, pr, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#f0f9ff";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    // 瞄准指针
+    ctx.strokeStyle = "#f8fafc";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(psx + engine.facingX * pr * 0.5, psy + engine.facingY * pr * 0.5);
+    ctx.lineTo(psx + engine.facingX * (pr + 11), psy + engine.facingY * (pr + 11));
+    ctx.stroke();
+    ctx.restore();
+
+    // 方向提示箭头（仅方向箭头，不画完整路径）
+    const hintNoteEl = document.getElementById("hudHintNote");
+    if (showHint) {
+      const hint = engine.getHintTarget();
+      const ang = Math.atan2(hint.dirY, hint.dirX);
+      const ax = psx + hint.dirX * 36, ay = psy + hint.dirY * 36;
+      ctx.save();
+      ctx.translate(ax, ay);
+      ctx.rotate(ang);
+      ctx.fillStyle = "#facc15";
+      ctx.beginPath();
+      ctx.moveTo(10, 0);
+      ctx.lineTo(-7, -7);
+      ctx.lineTo(-4, 0);
+      ctx.lineTo(-7, 7);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+      hintNoteEl.style.display = "block";
+      hintNoteEl.textContent = `${hint.label}（依据：${hint.note}）`;
+    } else {
+      hintNoteEl.style.display = "none";
+    }
+
+    // 飘字
+    ctx.font = "bold 13px Consolas";
+    ctx.textAlign = "center";
+    for (const ft of engine.floatingTexts) {
+      const sx = (ft.x - camX) * tilePx, sy = (ft.y - camY) * tilePx;
+      ctx.globalAlpha = Math.min(1, ft.ttl * 2);
+      ctx.fillStyle = ft.color;
+      ctx.fillText(ft.text, sx, sy);
+      ctx.globalAlpha = 1;
+    }
+
+    // 边缘柔和暗角（适度提亮画面同时保留局部视野氛围）
+    const vig = ctx.createRadialGradient(W / 2, H / 2, 200, W / 2, H / 2, W * 0.62);
+    vig.addColorStop(0, "rgba(0,0,0,0)");
+    vig.addColorStop(1, "rgba(2,6,23,0.40)");
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, W, H);
+
+    // Boss 顶部大血条
+    if (activeBoss) {
+      const bw = 380, bx = (W - bw) / 2, by = 48;
+      ctx.fillStyle = "rgba(15,23,42,0.88)";
+      ctx.fillRect(bx - 8, by - 20, bw + 16, 36);
+      ctx.fillStyle = "#f8fafc";
+      ctx.font = "bold 12px 'Microsoft YaHei UI'";
+      ctx.textAlign = "center";
+      ctx.fillText(`晶核守卫${activeBoss.phase2Triggered ? "（狂暴二阶段）" : ""}  HP ${activeBoss.hp}/${activeBoss.maxHp}`, W / 2, by - 5);
+      ctx.fillStyle = "#1e293b";
+      ctx.fillRect(bx, by + 2, bw, 9);
+      ctx.fillStyle = activeBoss.phase2Triggered ? "#facc15" : "#ef4444";
+      ctx.fillRect(bx, by + 2, bw * Math.max(0, activeBoss.hp / activeBoss.maxHp), 9);
+    }
+
+    // 顶部横幅提示
+    if (engine.bannerTimer > 0) {
+      ctx.fillStyle = "rgba(15,23,42,0.86)";
+      ctx.fillRect(W / 2 - 250, 10, 500, 28);
+      ctx.strokeStyle = "rgba(34,211,238,0.5)";
+      ctx.strokeRect(W / 2 - 250, 10, 500, 28);
+      ctx.fillStyle = "#f8fafc";
+      ctx.font = "bold 12.5px 'Microsoft YaHei UI'";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(engine.bannerMessage, W / 2, 24);
+    }
+
+    // 小地图（仅渲染已探索格）
+    mmCtx.fillStyle = "#020617";
+    mmCtx.fillRect(0, 0, mmCanvas.width, mmCanvas.height);
+    const ms = Math.min((mmCanvas.width - 12) / engine.dungeon.width, (mmCanvas.height - 12) / engine.dungeon.height);
+    const mox = (mmCanvas.width - engine.dungeon.width * ms) / 2;
+    const moy = (mmCanvas.height - engine.dungeon.height * ms) / 2;
+    for (let ty = 0; ty < engine.dungeon.height; ty++) {
+      for (let tx = 0; tx < engine.dungeon.width; tx++) {
+        if (!engine.explored[ty][tx]) continue;
+        const t = engine.dungeon.grid[ty][tx];
+        if (t === Core.TILE_WALL) continue;
+        mmCtx.fillStyle = engine.lockedDoors.has(ty * engine.dungeon.width + tx) ? "#a855f7" : (t === Core.TILE_FLOOR ? "#475569" : "#334155");
+        mmCtx.fillRect(mox + tx * ms, moy + ty * ms, ms + 0.4, ms + 0.4);
+      }
+    }
+    // 已发现的星晶 / 首领位置
+    for (let i = 0; i < engine.dungeon.crystalPositions.length; i++) {
+      if (engine.collectedCrystalMask & (1 << i)) continue;
+      const [cx, cy] = engine.dungeon.crystalPositions[i];
+      if (engine.explored[cy][cx]) {
+        mmCtx.fillStyle = "#22d3ee";
+        mmCtx.fillRect(mox + cx * ms - 1.5, moy + cy * ms - 1.5, ms + 3, ms + 3);
+      }
+    }
+    if (showHint) {
+      const hint = engine.getHintTarget();
+      mmCtx.fillStyle = "#facc15";
+      mmCtx.beginPath();
+      mmCtx.arc(mox + hint.x * ms, moy + hint.y * ms, 4.2, 0, Math.PI * 2);
+      mmCtx.fill();
+    }
+    mmCtx.fillStyle = "#38bdf8";
+    mmCtx.beginPath();
+    mmCtx.arc(mox + engine.px * ms, moy + engine.py * ms, 3.2, 0, Math.PI * 2);
+    mmCtx.fill();
+
+    // HUD 更新
+    document.getElementById("roomCountTag").textContent = `已探 ${engine.discoveredRooms.size}/${engine.dungeon.rooms.length} 房`;
+    document.getElementById("hudHp").textContent = `${engine.hp} / ${engine.maxHp}`;
+    document.getElementById("hudHpBar").style.width = `${(engine.hp / engine.maxHp) * 100}%`;
+    document.getElementById("hudCrystals").textContent = `${engine.crystalsCollected} / 3`;
+    document.getElementById("hudAtkKills").textContent = `${engine.atk} / ${engine.kills}`;
+    document.getElementById("hudTimeHits").textContent = engine.runStarted
+      ? `${engine.elapsedTime.toFixed(1)}s / ${engine.hitsTaken}`
+      : `待起步 / ${engine.hitsTaken}`;
+    document.getElementById("hudDash").textContent = engine.dashCdTimer <= 0 ? "就绪" : `${engine.dashCdTimer.toFixed(1)}s`;
+    document.getElementById("hudDfRecomp").textContent = `${engine.distanceFieldRecomputes} 次`;
+    updateModal();
+    refreshUpgradeLockoutUI();
+  }
+
+  let lastTs = performance.now();
+  let accum = 0;
+  function mainLoop(now) {
+    const dtSec = Math.min(0.1, (now - lastTs) / 1000);
+    lastTs = now;
+    if (activeTab === "play") {
+      accum += dtSec;
+      const tilePx = 42;
+      while (accum >= Core.DT) {
+        const mx = (keysDown.has("d") || keysDown.has("arrowright") ? 1 : 0) - (keysDown.has("a") || keysDown.has("arrowleft") ? 1 : 0);
+        const my = (keysDown.has("s") || keysDown.has("arrowdown") ? 1 : 0) - (keysDown.has("w") || keysDown.has("arrowup") ? 1 : 0);
+        const aimWx = engine.px + (mouseCanvasX - playCanvas.width / 2) / tilePx;
+        const aimWy = engine.py + (mouseCanvasY - playCanvas.height / 2) / tilePx;
+        engine.step({
+          moveX: mx, moveY: my, aimX: aimWx, aimY: aimWy, hasAim: true,
+          attack: mouseDown || keysDown.has("j"), dash: dashQueued || keysDown.has(" "), chooseUpgrade: 0,
+        });
+        dashQueued = false;
+        accum -= Core.DT;
+      }
+      renderPlay();
+    }
+    requestAnimationFrame(mainLoop);
+  }
+  requestAnimationFrame(mainLoop);
+
+  /* ==================== 2. 生成实验室 ==================== */
+  let labDungeon = null;
+  let labAnimTimer = null;
+  const labCanvas = document.getElementById("labCanvas");
+  const labCtx = labCanvas.getContext("2d");
+  const treeCanvas = document.getElementById("bspTreeCanvas");
+  const treeCtx = treeCanvas.getContext("2d");
+
+  function drawBspTree(rootNode) {
+    treeCtx.fillStyle = "#060c1a";
+    treeCtx.fillRect(0, 0, treeCanvas.width, treeCanvas.height);
+    const allNodes = [];
+    const leaves = [];
+    let maxDepth = 0;
+    function walk(n, d) {
+      maxDepth = Math.max(maxDepth, d);
+      allNodes.push({ n, d });
+      if (!n.left && !n.right) leaves.push(n);
+      else {
+        if (n.left) walk(n.left, d + 1);
+        if (n.right) walk(n.right, d + 1);
+      }
+    }
+    walk(rootNode, 0);
+    const posMap = new Map();
+    const rowH = Math.max(20, (treeCanvas.height - 32) / Math.max(1, maxDepth));
+    const padX = 14;
+    const spanX = treeCanvas.width - padX * 2;
+    const leafStep = leaves.length > 1 ? spanX / (leaves.length - 1) : 0;
+    const xMap = new Map();
+    leaves.forEach((lf, idx) => xMap.set(lf.nodeId, padX + idx * leafStep));
+    function calcX(n) {
+      if (xMap.has(n.nodeId)) return xMap.get(n.nodeId);
+      const lx = n.left ? calcX(n.left) : padX;
+      const rx = n.right ? calcX(n.right) : lx;
+      const cx = (lx + rx) / 2;
+      xMap.set(n.nodeId, cx);
+      return cx;
+    }
+    calcX(rootNode);
+    for (const item of allNodes) {
+      posMap.set(item.n.nodeId, [xMap.get(item.n.nodeId), 18 + item.d * rowH]);
+    }
+    treeCtx.strokeStyle = "#475569";
+    treeCtx.lineWidth = 1.2;
+    for (const { n } of allNodes) {
+      const [px, py] = posMap.get(n.nodeId);
+      if (n.left) {
+        const [lx, ly] = posMap.get(n.left.nodeId);
+        treeCtx.beginPath(); treeCtx.moveTo(px, py); treeCtx.lineTo(lx, ly); treeCtx.stroke();
+      }
+      if (n.right) {
+        const [rx, ry] = posMap.get(n.right.nodeId);
+        treeCtx.beginPath(); treeCtx.moveTo(px, py); treeCtx.lineTo(rx, ry); treeCtx.stroke();
+      }
+    }
+    for (const { n } of allNodes) {
+      const [px, py] = posMap.get(n.nodeId);
+      treeCtx.fillStyle = n.room ? "#22d3ee" : "#818cf8";
+      treeCtx.beginPath(); treeCtx.arc(px, py, n.room ? 4.5 : 4.0, 0, Math.PI * 2); treeCtx.fill();
+      treeCtx.fillStyle = "#e2e8f0";
+      treeCtx.font = "8.5px Consolas";
+      treeCtx.textAlign = "center";
+      treeCtx.fillText(n.room ? `R${n.room.roomId}` : n.splitAxis, px, n.room ? py + 12 : py - 6);
+    }
+  }
+
+  function renderLabStep(d, upto) {
+    const ctx = labCtx;
+    const W = labCanvas.width, H = labCanvas.height;
+    ctx.fillStyle = "#040812";
+    ctx.fillRect(0, 0, W, H);
+    const cell = Math.min((W - 24) / d.width, (H - 24) / d.height);
+    const ox = (W - d.width * cell) / 2, oy = (H - d.height * cell) / 2;
+
+    if (upto >= d.buildSteps.length) {
+      const colors = { 0: "#0b1120", 1: "#1e293b", 2: "#334155", 3: "#78350f", 4: "#9f1239" };
+      for (let y = 0; y < d.height; y++) {
+        for (let x = 0; x < d.width; x++) {
+          ctx.fillStyle = colors[d.grid[y][x]];
+          ctx.fillRect(ox + x * cell, oy + y * cell, cell + 0.4, cell + 0.4);
+        }
+      }
+      // 叠加 MST 与环路图结构
+      ctx.lineWidth = 2.2;
+      ctx.strokeStyle = "#38bdf8";
+      for (const e of d.mstEdges) {
+        const r1 = d.rooms[e.u], r2 = d.rooms[e.v];
+        ctx.beginPath();
+        ctx.moveTo(ox + (r1.cx + 0.5) * cell, oy + (r1.cy + 0.5) * cell);
+        ctx.lineTo(ox + (r2.cx + 0.5) * cell, oy + (r2.cy + 0.5) * cell);
+        ctx.stroke();
+      }
+      ctx.setLineDash([6, 4]);
+      ctx.strokeStyle = "#facc15";
+      for (const e of d.loopEdges) {
+        const r1 = d.rooms[e.u], r2 = d.rooms[e.v];
+        ctx.beginPath();
+        ctx.moveTo(ox + (r1.cx + 0.5) * cell, oy + (r1.cy + 0.5) * cell);
+        ctx.lineTo(ox + (r2.cx + 0.5) * cell, oy + (r2.cy + 0.5) * cell);
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+      ctx.font = "bold 11px Consolas"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      for (const r of d.rooms) {
+        const col = { start: "#22c55e", boss: "#ef4444", crystal: "#22d3ee", combat: "#fb923c", normal: "#cbd5e1" }[r.role];
+        ctx.fillStyle = "#020617";
+        ctx.beginPath(); ctx.arc(ox + (r.cx + 0.5) * cell, oy + (r.cy + 0.5) * cell, 10, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = col;
+        ctx.fillText(`R${r.roomId}`, ox + (r.cx + 0.5) * cell, oy + (r.cy + 0.5) * cell);
+      }
+      return;
+    }
+
+    ctx.fillStyle = "#0b1120";
+    ctx.fillRect(ox, oy, d.width * cell, d.height * cell);
+    ctx.strokeStyle = "#334155";
+    ctx.strokeRect(ox, oy, d.width * cell, d.height * cell);
+    for (let i = 0; i < upto; i++) {
+      const st = d.buildSteps[i];
+      if (st.type === "split") {
+        const [rx, ry, rw, rh] = st.rect;
+        ctx.strokeStyle = "#6366f1"; ctx.lineWidth = 2;
+        ctx.beginPath();
+        if (st.axis === "V") { ctx.moveTo(ox + st.pos * cell, oy + ry * cell); ctx.lineTo(ox + st.pos * cell, oy + (ry + rh) * cell); }
+        else { ctx.moveTo(ox + rx * cell, oy + st.pos * cell); ctx.lineTo(ox + (rx + rw) * cell, oy + st.pos * cell); }
+        ctx.stroke();
+      } else if (st.type === "room") {
+        const [rx, ry, rw, rh] = st.rect;
+        ctx.fillStyle = "#1e3a5f";
+        ctx.fillRect(ox + rx * cell, oy + ry * cell, rw * cell, rh * cell);
+        ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 1.5;
+        ctx.strokeRect(ox + rx * cell, oy + ry * cell, rw * cell, rh * cell);
+      } else if (st.type === "corridor") {
+        ctx.fillStyle = st.isMst ? "#22d3ee" : "#facc15";
+        for (const [cx, cy] of st.cells) ctx.fillRect(ox + cx * cell, oy + cy * cell, cell, cell);
+      }
+    }
+    ctx.fillStyle = "#f8fafc";
+    ctx.font = "bold 12px 'Microsoft YaHei UI'";
+    ctx.textAlign = "left";
+    ctx.fillText(`回放步骤：${upto} / ${d.buildSteps.length}`, 14, 22);
+  }
+
+  function runLabGenerate(animate) {
+    if (labAnimTimer) { clearInterval(labAnimTimer); labAnimTimer = null; }
+    try {
+      const t0 = performance.now();
+      const d = Core.generateDungeon(
+        document.getElementById("labSeed").value,
+        document.getElementById("labW").value,
+        document.getElementById("labH").value,
+        document.getElementById("labMinRoom").value,
+        document.getElementById("labLoop").value
+      );
+      const genMs = performance.now() - t0;
+      showError("labError", "");
+      labDungeon = d;
+      const col = Core.solveCrystalCollectionBfs(d.grid, d.width, d.height, d.startPos, d.crystalPositions, d.exitPos);
+      document.getElementById("labMetrics").innerHTML = `
+        <div class="stat-box"><div class="lbl">房间数 / MST边 / 加环边</div><div class="val">${d.rooms.length} / ${d.mstEdges.length} / ${d.loopEdges.length}</div></div>
+        <div class="stat-box"><div class="lbl">生成耗时</div><div class="val">${genMs.toFixed(2)} ms</div></div>
+        <div class="stat-box"><div class="lbl">走廊格 / 泥沼 / 陷阱</div><div class="val">${d.corridorTileCount} / ${d.mudTileCount} / ${d.trapTileCount}</div></div>
+        <div class="stat-box"><div class="lbl">状态图探索态数</div><div class="val">${col.exploredStates}</div></div>`;
+      document.getElementById("labRouteNote").textContent = `${col.note}：${col.steps} 步（星晶收集序 ${col.crystalOrder.map((i) => "#" + (i + 1)).join("→")}）`;
+      drawBspTree(d.bspRoot);
+      const tr = d.bspTraversals;
+      document.getElementById("labTraversals").innerHTML =
+        `<div><span class="t-lbl">前序：</span>${tr.preorder.join(" → ")}</div>` +
+        `<div style="margin-top:4px"><span class="t-lbl">中序：</span>${tr.inorder.join(" → ")}</div>` +
+        `<div style="margin-top:4px"><span class="t-lbl">后序：</span>${tr.postorder.join(" → ")}</div>` +
+        `<div style="margin-top:4px"><span class="t-lbl">层序：</span>${tr.levelorder.join(" → ")}</div>`;
+
+      if (animate) {
+        let step = 0;
+        const speed = Math.max(30, 290 - Number(document.getElementById("labSpeed").value));
+        labAnimTimer = setInterval(() => {
+          step++;
+          renderLabStep(d, step);
+          if (step >= d.buildSteps.length) { clearInterval(labAnimTimer); labAnimTimer = null; }
+        }, speed);
+      } else {
+        renderLabStep(d, d.buildSteps.length);
+      }
+    } catch (err) {
+      showError("labError", err.message);
+    }
+  }
+  document.getElementById("btnLabGen").addEventListener("click", () => runLabGenerate(false));
+  document.getElementById("btnLabReplay").addEventListener("click", () => runLabGenerate(true));
+
+  /* ==================== 3. 寻路与性能实验 ==================== */
+  let pfDoneOnce = false;
+  let lastBatchCsv = "";
+  const pfCanvas = document.getElementById("pfCanvas");
+  const pfCtx = pfCanvas.getContext("2d");
+
+  function median(arr) {
+    const a = arr.slice();
+    Core.quicksort(a);
+    const m = Math.floor(a.length / 2);
+    return a.length % 2 === 1 ? a[m] : (a[m - 1] + a[m]) / 2;
+  }
+
+  function runPathfindSingle() {
+    try {
+      const d = Core.generateDungeon(
+        document.getElementById("pfSeed").value,
+        document.getElementById("pfW").value,
+        document.getElementById("pfH").value,
+        5,
+        document.getElementById("pfLoop").value
+      );
+      showError("pfError", "");
+      pfDoneOnce = true;
+
+      const bfsTimes = [], dijTimes = [];
+      let bfsRes, dijRes;
+      for (let i = 0; i < 5; i++) {
+        const t0 = performance.now();
+        bfsRes = Core.bfsShortestPath(d.grid, d.width, d.height, d.startPos, d.exitPos);
+        bfsTimes.push(performance.now() - t0);
+        const t1 = performance.now();
+        dijRes = Core.dijkstraShortestPath(d.grid, d.width, d.height, d.startPos, d.exitPos);
+        dijTimes.push(performance.now() - t1);
+      }
+      const colRes = Core.solveCrystalCollectionBfs(d.grid, d.width, d.height, d.startPos, d.crystalPositions, d.exitPos);
+
+      const tbody = document.querySelector("#pfSingleTable tbody");
+      tbody.innerHTML = `
+        <tr><td>探索结点数</td><td>${bfsRes.exploredCount}</td><td>${dijRes.exploredCount}</td></tr>
+        <tr><td>路径步数</td><td><b>${bfsRes.steps}</b></td><td>${dijRes.steps}</td></tr>
+        <tr><td>带权总代价</td><td>${bfsRes.totalCost}</td><td><b style="color:#facc15">${dijRes.totalCost}</b>（省 ${bfsRes.totalCost - dijRes.totalCost}）</td></tr>
+        <tr><td>中位数耗时</td><td>${median(bfsTimes).toFixed(3)} ms</td><td>${median(dijTimes).toFixed(3)} ms</td></tr>`;
+      document.getElementById("pfCollectionNote").textContent =
+        `${colRes.note}（状态图 BFS）：最短 ${colRes.steps} 步，探索 ${colRes.exploredStates} 态`;
+
+      // 渲染对比图
+      const ctx = pfCtx;
+      const W = pfCanvas.width, H = pfCanvas.height;
+      ctx.fillStyle = "#040812";
+      ctx.fillRect(0, 0, W, H);
+      const cell = Math.min((W - 24) / d.width, (H - 24) / d.height);
+      const ox = (W - d.width * cell) / 2, oy = (H - d.height * cell) / 2;
+      const bfsVis = new Set(bfsRes.visitedOrder.map(([x, y]) => y * d.width + x));
+      const dijVis = new Set(dijRes.visitedOrder.map(([x, y]) => y * d.width + x));
+      const baseCol = { 0: "#0b1120", 1: "#1e293b", 2: "#263248", 3: "#78350f", 4: "#9f1239" };
+      for (let y = 0; y < d.height; y++) {
+        for (let x = 0; x < d.width; x++) {
+          const t = d.grid[y][x];
+          let col = baseCol[t];
+          if (t === Core.TILE_FLOOR || t === Core.TILE_CORRIDOR) {
+            const k = y * d.width + x;
+            const inB = bfsVis.has(k), inD = dijVis.has(k);
+            if (inB && inD) col = "#1e3a5f";
+            else if (inB) col = "#164e63";
+            else if (inD) col = "#4c1d95";
+          }
+          ctx.fillStyle = col;
+          ctx.fillRect(ox + x * cell, oy + y * cell, cell + 0.4, cell + 0.4);
+        }
+      }
+      function drawPath(path, color, shift) {
+        if (path.length < 2) return;
+        ctx.strokeStyle = color; ctx.lineWidth = 3;
+        ctx.beginPath();
+        for (let i = 0; i < path.length; i++) {
+          const px = ox + (path[i][0] + 0.5) * cell + shift;
+          const py = oy + (path[i][1] + 0.5) * cell + shift;
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+      }
+      drawPath(bfsRes.path, "#22d3ee", -1.5);
+      drawPath(dijRes.path, "#facc15", 1.5);
+    } catch (err) {
+      showError("pfError", err.message);
+    }
+  }
+  document.getElementById("btnPfRun").addEventListener("click", runPathfindSingle);
+
+  document.getElementById("btnPfBatch").addEventListener("click", () => {
+    const sizes = [["small", 31, 23], ["medium", 45, 33], ["large", 61, 45]];
+    const header = "size_label,width,height,seed,bfs_explored,bfs_steps,bfs_cost,bfs_ms,dijkstra_explored,dijkstra_steps,dijkstra_cost,dijkstra_ms,cost_saved";
+    const csvLines = [header];
+    const summaryRows = [];
+    for (const [lbl, w, h] of sizes) {
+      let sBfsCost = 0, sDijCost = 0, sBfsExp = 0, sDijExp = 0, sSaved = 0, sBfsMs = 0, sDijMs = 0;
+      for (let seed = 1001; seed <= 1020; seed++) {
+        const d = Core.generateDungeon(seed, w, h, 5, 0.20);
+        const bt = [], dt = [];
+        let br, dr;
+        for (let r = 0; r < 3; r++) {
+          const t0 = performance.now(); br = Core.bfsShortestPath(d.grid, w, h, d.startPos, d.exitPos); bt.push(performance.now() - t0);
+          const t1 = performance.now(); dr = Core.dijkstraShortestPath(d.grid, w, h, d.startPos, d.exitPos); dt.push(performance.now() - t1);
+        }
+        const bms = median(bt), dms = median(dt);
+        const saved = br.totalCost - dr.totalCost;
+        sBfsCost += br.totalCost; sDijCost += dr.totalCost; sBfsExp += br.exploredCount; sDijExp += dr.exploredCount;
+        sSaved += saved; sBfsMs += bms; sDijMs += dms;
+        csvLines.push(`${lbl},${w},${h},${seed},${br.exploredCount},${br.steps},${br.totalCost},${bms.toFixed(4)},${dr.exploredCount},${dr.steps},${dr.totalCost},${dms.toFixed(4)},${saved}`);
+      }
+      summaryRows.push(`<tr><td>${w}×${h}</td><td>${(sBfsExp / 20).toFixed(0)}/${(sDijExp / 20).toFixed(0)}</td><td>${(sBfsCost / 20).toFixed(1)}→${(sDijCost / 20).toFixed(1)}</td><td>${(sSaved / 20).toFixed(1)}</td><td>${(sBfsMs / 20).toFixed(2)}/${(sDijMs / 20).toFixed(2)}</td></tr>`);
+    }
+    lastBatchCsv = "\uFEFF" + csvLines.join("\n");
+    document.getElementById("btnPfCsv").disabled = false;
+    document.getElementById("pfBatchSummary").innerHTML =
+      `<table class="data-table"><thead><tr><th>尺寸</th><th>探索(B/D)</th><th>均值代价</th><th>均省</th><th>耗时(ms)</th></tr></thead><tbody>${summaryRows.join("")}</tbody></table>`;
+  });
+
+  document.getElementById("btnPfCsv").addEventListener("click", () => {
+    if (!lastBatchCsv) return;
+    const blob = new Blob([lastBatchCsv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = "prism_crypt_pathfinding_batch.csv"; a.click();
+    URL.revokeObjectURL(url);
+  });
+
+  document.getElementById("btnPerfBench").addEventListener("click", () => {
+    const d = Core.generateDungeon(Core.DEFAULT_SEED, 45, 33, 5, 0.20);
+    const walk = [];
+    for (let y = 0; y < d.height; y++) for (let x = 0; x < d.width; x++) if (d.grid[y][x] !== Core.TILE_WALL) walk.push([x, y]);
+    const rng = new Core.Mulberry32(2026999);
+    const ffRows = [];
+    // 浏览器 performance.now() 存在 0.1ms 精度量化，故每次采样内循环批测再除迭代次数
+    for (const mCnt of [10, 25, 50]) {
+      const pos = Array.from({ length: mCnt }, () => walk[rng.randint(0, walk.length - 1)]);
+      const tPer = [], tSh = [];
+      for (let r = 0; r < 5; r++) {
+        const itPer = 5;
+        const t0 = performance.now();
+        for (let k = 0; k < itPer; k++) for (const p of pos) Core.bfsShortestPath(d.grid, d.width, d.height, p, d.startPos);
+        tPer.push((performance.now() - t0) / itPer);
+        const itSh = 40;
+        const t1 = performance.now();
+        for (let k = 0; k < itSh; k++) Core.computeDistanceField(d.grid, d.width, d.height, d.startPos);
+        tSh.push((performance.now() - t1) / itSh);
+      }
+      const mp = median(tPer), ms = median(tSh);
+      ffRows.push(`<tr><td>${mCnt} 怪</td><td>${mp.toFixed(3)}ms</td><td>${ms.toFixed(3)}ms</td><td><b>${(mp / Math.max(0.001, ms)).toFixed(1)}×</b></td></tr>`);
+    }
+    const shRows = [];
+    const grid = new Core.SpatialHashGrid(2.0, 256);
+    for (const n of [50, 100, 200]) {
+      const circles = Array.from({ length: n }, () => [1 + rng.nextFloat() * 43, 1 + rng.nextFloat() * 31, 0.35]);
+      const tN = [], tH = [];
+      for (let r = 0; r < 7; r++) {
+        const it = 50;
+        const t0 = performance.now();
+        for (let k = 0; k < it; k++) Core.naiveFindCollidingPairs(circles);
+        tN.push((performance.now() - t0) / it);
+        const t1 = performance.now();
+        for (let k = 0; k < it; k++) grid.findCollidingPairs(circles);
+        tH.push((performance.now() - t1) / it);
+      }
+      const mn = median(tN), mh = median(tH);
+      shRows.push(`<tr><td>N=${n}</td><td>${mn.toFixed(3)}ms</td><td>${mh.toFixed(3)}ms</td><td><b>${(mn / Math.max(0.0001, mh)).toFixed(2)}×</b></td></tr>`);
+    }
+    document.getElementById("perfBenchOut").innerHTML =
+      `<div style="margin-bottom:4px;color:#cbd5e1">共享距离场 vs 逐怪 BFS（多轮批测中位数）：</div>` +
+      `<table class="data-table"><thead><tr><th>规模</th><th>逐怪BFS</th><th>共享场</th><th>加速</th></tr></thead><tbody>${ffRows.join("")}</tbody></table>` +
+      `<div style="margin:6px 0 4px;color:#cbd5e1">空间哈希 vs 朴素两两碰撞（50次批测中位数）：</div>` +
+      `<table class="data-table"><thead><tr><th>实体数</th><th>朴素O(N²)</th><th>空间哈希</th><th>加速</th></tr></thead><tbody>${shRows.join("")}</tbody></table>`;
+  });
+})();
+</script>
+</body>
+</html>
